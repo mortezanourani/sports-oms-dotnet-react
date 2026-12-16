@@ -2,28 +2,36 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
     Avatar,
+    AutoComplete,
     Badge,
     Button,
+    ConfigProvider,
+    Dropdown,
     Drawer,
     Grid,
+    Input,
     Layout,
     Menu,
     Space,
     Typography,
+    theme,
 } from 'antd';
 import {
     AppstoreOutlined,
+    BellOutlined,
     DashboardOutlined,
     EnvironmentOutlined,
     LogoutOutlined,
-    MailOutlined,
     MenuFoldOutlined,
     MenuUnfoldOutlined,
+    MoonOutlined,
+    SearchOutlined,
     SettingOutlined,
     SmileOutlined,
     TeamOutlined,
     TrophyOutlined,
     UserOutlined,
+    SunOutlined,
 } from '@ant-design/icons';
 import { useAuth } from '../hooks/useAuth';
 import { logout } from '../api/auth';
@@ -35,7 +43,7 @@ import {
 } from '../utils/dashboardAccess';
 
 const { Content, Header } = Layout;
-const { Text, Title } = Typography;
+const { Text } = Typography;
 
 const PRIMARY_SECTION_ICONS = {
     management: <AppstoreOutlined />,
@@ -163,6 +171,10 @@ export default function DashboardLayout() {
     const [collapsed, setCollapsed] = useState(false);
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [displayName, setDisplayName] = useState(fullName);
+    const [searchValue, setSearchValue] = useState('');
+    const [darkMode, setDarkMode] = useState(
+        () => localStorage.getItem('dashboard-theme') === 'dark'
+    );
     const { data: unreadData } = useUnreadCount();
 
     useEffect(() => {
@@ -195,6 +207,28 @@ export default function DashboardLayout() {
         : currentSection
             ? [currentSection.key]
             : [];
+
+    const quickLinks = useMemo(() => {
+        const links = [{ path: '/dashboard', label: 'داشبورد' }];
+        sections.forEach((section) => {
+            links.push({
+                path: section.key === 'systemAdministration'
+                    ? '/dashboard/job-posts'
+                    : `/dashboard/${section.key}`,
+                label: DASHBOARD_PRIMARY_SECTIONS[section.key],
+            });
+            section.children.forEach((item) => {
+                if (item.path) links.push({ path: item.path, label: item.label });
+            });
+        });
+        return [...new Map(links.map((link) => [link.path, link])).values()];
+    }, [sections]);
+
+    const searchOptions = searchValue.trim()
+        ? quickLinks
+            .filter((link) => link.label.toLowerCase().includes(searchValue.trim().toLowerCase()))
+            .map((link) => ({ value: link.path, label: link.label }))
+        : [];
 
     const menuItems = [
         {
@@ -232,6 +266,39 @@ export default function DashboardLayout() {
         navigate('/login');
     };
 
+    const handleThemeToggle = () => {
+        const nextDarkMode = !darkMode;
+        setDarkMode(nextDarkMode);
+        localStorage.setItem('dashboard-theme', nextDarkMode ? 'dark' : 'light');
+    };
+
+    const quickLinksMenu = {
+        items: quickLinks.map((link) => ({
+            key: link.path,
+            label: <Link to={link.path}>{link.label}</Link>,
+        })),
+    };
+
+    const userMenu = {
+        items: [
+            {
+                key: 'profile',
+                icon: <UserOutlined />,
+                label: <Link to="/dashboard/profile">پروفایل کاربری</Link>,
+            },
+            { type: 'divider' },
+            {
+                key: 'logout',
+                icon: <LogoutOutlined />,
+                label: 'خروج از حساب',
+                danger: true,
+                onClick: handleLogout,
+            },
+        ],
+    };
+
+    const darkPopupClassNames = darkMode ? { root: 'phoenix-dropdown-dark' } : undefined;
+
     const sidebar = (
         <DashboardSidebar
             menuItems={menuItems}
@@ -243,7 +310,17 @@ export default function DashboardLayout() {
     );
 
     return (
-        <Layout className={`phoenix-app-shell${collapsed ? ' phoenix-sidebar-collapsed' : ''}`}>
+        <ConfigProvider
+            theme={{
+                algorithm: darkMode ? theme.darkAlgorithm : theme.defaultAlgorithm,
+                token: {
+                    colorPrimary: '#3874ff',
+                    borderRadius: 8,
+                    fontFamily: 'Vazirmatn, Arial, sans-serif',
+                },
+            }}
+        >
+        <Layout className={`phoenix-app-shell${collapsed ? ' phoenix-sidebar-collapsed' : ''}${darkMode ? ' phoenix-theme-dark' : ''}`}>
             {!isMobile && <aside className="phoenix-sidebar">{sidebar}</aside>}
             <Layout className="phoenix-main">
                 <Header className="phoenix-topbar">
@@ -257,30 +334,73 @@ export default function DashboardLayout() {
                                 : collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
                             onClick={() => isMobile ? setDrawerOpen(true) : setCollapsed((value) => !value)}
                         />
-                        <div className="phoenix-page-heading">
-                            <Title level={4}>{pageTitle}</Title>
-                        </div>
-                    </div>
-                    <Space size={8} className="phoenix-topbar-actions">
-                        <Link to="/dashboard/messages" aria-label="پیام‌ها">
-                            <Badge count={unreadData?.unreadCount} size="small">
-                                <Button type="text" className="phoenix-icon-button" icon={<MailOutlined />} />
-                            </Badge>
-                        </Link>
-                        <Link to="/dashboard/profile" className="phoenix-user-link">
-                            <Avatar icon={<UserOutlined />} />
-                            <span className="phoenix-user-copy">
-                                <Text strong>{displayName || 'کاربر'}</Text>
-                                <Text type="secondary">{role || 'کاربر سامانه'}</Text>
+                        <Link className="phoenix-topbar-brand" to="/dashboard">
+                            <span className="phoenix-brand-mark"><TrophyOutlined /></span>
+                            <span className="phoenix-topbar-brand-copy">
+                                <Text strong>سامانه مدیریت ورزش</Text>
+                                <Text type="secondary">{pageTitle}</Text>
                             </span>
                         </Link>
+                    </div>
+                    <Space size={8} className="phoenix-topbar-actions">
+                        <AutoComplete
+                            className="phoenix-global-search"
+                            classNames={darkMode ? { popup: { root: 'phoenix-dropdown-dark' } } : undefined}
+                            value={searchValue}
+                            options={searchOptions}
+                            onChange={setSearchValue}
+                            onSelect={(path) => {
+                                navigate(path);
+                                setSearchValue('');
+                            }}
+                            filterOption={false}
+                            placeholder="جستجوی صفحات"
+                        >
+                            <Input
+                                allowClear
+                                prefix={<SearchOutlined />}
+                                aria-label="جستجو در صفحات"
+                            />
+                        </AutoComplete>
                         <Button
                             type="text"
-                            className="phoenix-icon-button phoenix-logout-button"
-                            aria-label="خروج"
-                            icon={<LogoutOutlined />}
-                            onClick={handleLogout}
+                            className="phoenix-icon-button"
+                            aria-label={darkMode ? 'فعال‌کردن پوسته روشن' : 'فعال‌کردن پوسته تیره'}
+                            icon={darkMode ? <SunOutlined /> : <MoonOutlined />}
+                            onClick={handleThemeToggle}
                         />
+                        <Link to="/dashboard/messages" aria-label="پیام‌ها">
+                            <Badge count={unreadData?.unreadCount} size="small">
+                                <Button type="text" className="phoenix-icon-button" aria-label="پیام‌ها" icon={<BellOutlined />} />
+                            </Badge>
+                        </Link>
+                        <Dropdown
+                            classNames={darkPopupClassNames}
+                            menu={quickLinksMenu}
+                            placement="bottomLeft"
+                            trigger={['click']}
+                        >
+                            <Button
+                                type="text"
+                                className="phoenix-icon-button"
+                                aria-label="میانبرهای سامانه"
+                                icon={<AppstoreOutlined />}
+                            />
+                        </Dropdown>
+                        <Dropdown
+                            classNames={darkPopupClassNames}
+                            menu={userMenu}
+                            placement="bottomLeft"
+                            trigger={['click']}
+                        >
+                            <Button type="text" className="phoenix-avatar-button" aria-label="منوی کاربر">
+                                <Avatar icon={<UserOutlined />} />
+                                <span className="phoenix-user-copy">
+                                    <Text strong>{displayName || 'کاربر'}</Text>
+                                    <Text type="secondary">{role || 'کاربر سامانه'}</Text>
+                                </span>
+                            </Button>
+                        </Dropdown>
                     </Space>
                 </Header>
                 <Content className="phoenix-content">
@@ -300,5 +420,6 @@ export default function DashboardLayout() {
                 {sidebar}
             </Drawer>
         </Layout>
+        </ConfigProvider>
     );
 }
