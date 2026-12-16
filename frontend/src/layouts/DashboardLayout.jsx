@@ -18,7 +18,7 @@ import {
 } from 'antd';
 import {
     AppstoreOutlined,
-    BellOutlined,
+    MailOutlined,
     DashboardOutlined,
     EnvironmentOutlined,
     LogoutOutlined,
@@ -149,7 +149,7 @@ function DashboardSidebar({ menuItems, selectedKeys, openKeys, collapsed, onNavi
             />
             <div className="phoenix-sidebar-footer">
                 <span className="phoenix-status-dot" />
-                <span>سامانه فعال است</span>
+                <span>طراحی و اجرا توسط مرتضی نورانی</span>
             </div>
         </div>
     );
@@ -204,12 +204,6 @@ export default function DashboardLayout() {
     const quickLinks = useMemo(() => {
         const links = [{ path: '/dashboard', label: 'داشبورد' }];
         sections.forEach((section) => {
-            links.push({
-                path: section.key === 'systemAdministration'
-                    ? '/dashboard/job-posts'
-                    : `/dashboard/${section.key}`,
-                label: DASHBOARD_PRIMARY_SECTIONS[section.key],
-            });
             section.children.forEach((item) => {
                 if (item.path) links.push({ path: item.path, label: item.label });
             });
@@ -230,12 +224,9 @@ export default function DashboardLayout() {
             label: <Link to="/dashboard" onClick={() => setDrawerOpen(false)}>داشبورد</Link>,
         },
         ...sections.map((section) => {
-            const landingPath = section.key === 'systemAdministration'
-                ? '/dashboard/job-posts'
-                : `/dashboard/${section.key}`;
             const children = section.children.map((item) => ({
                 key: item.key,
-                icon: item.key === 'locations' ? <EnvironmentOutlined /> : undefined,
+                // icon: item.key === 'locations' ? <EnvironmentOutlined /> : undefined,
                 label: item.path
                     ? <Link to={item.path} onClick={() => setDrawerOpen(false)}>{item.label}</Link>
                     : item.label,
@@ -244,11 +235,8 @@ export default function DashboardLayout() {
             return {
                 key: section.key,
                 icon: PRIMARY_SECTION_ICONS[section.key],
-                label: (
-                    <Link to={landingPath} onClick={() => setDrawerOpen(false)}>
-                        {DASHBOARD_PRIMARY_SECTIONS[section.key]}
-                    </Link>
-                ),
+                label: DASHBOARD_PRIMARY_SECTIONS[section.key],
+                disabled: section.children.length === 0,
                 ...(children.length ? { children } : {}),
             };
         }),
@@ -321,8 +309,8 @@ export default function DashboardLayout() {
                         className="phoenix-icon-button phoenix-nav-toggle"
                         aria-label="باز کردن منو"
                         icon={isMobile
-                            ? <MenuUnfoldOutlined />
-                            : collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+                            ? <MenuFoldOutlined />
+                            : collapsed ? <MenuFoldOutlined /> : <MenuUnfoldOutlined />}
                         onClick={() => isMobile ? setDrawerOpen(true) : setCollapsed((value) => !value)}
                     />
                     <Link className="phoenix-topbar-brand" to="/dashboard">
@@ -353,6 +341,8 @@ export default function DashboardLayout() {
                             aria-label="جستجو در صفحات"
                         />
                     </AutoComplete>
+                  </Space>
+                  <Space size={8} className="phoenix-topbar-actions">
                     <Button
                         type="text"
                         className="phoenix-icon-button"
@@ -362,22 +352,9 @@ export default function DashboardLayout() {
                     />
                     <Link to="/dashboard/messages" aria-label="پیام‌ها">
                         <Badge count={unreadData?.unreadCount} size="small">
-                            <Button type="text" className="phoenix-icon-button" aria-label="پیام‌ها" icon={<BellOutlined />} />
+                            <Button type="text" className="phoenix-icon-button" aria-label="پیام‌ها" icon={<MailOutlined />} />
                         </Badge>
                     </Link>
-                    <Dropdown
-                        classNames={darkPopupClassNames}
-                        menu={quickLinksMenu}
-                        placement="bottomLeft"
-                        trigger={['click']}
-                    >
-                        <Button
-                            type="text"
-                            className="phoenix-icon-button"
-                            aria-label="میانبرهای سامانه"
-                            icon={<AppstoreOutlined />}
-                        />
-                    </Dropdown>
                     <Dropdown
                         classNames={darkPopupClassNames}
                         menu={userMenu}

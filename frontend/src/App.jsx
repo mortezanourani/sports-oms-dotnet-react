@@ -4,7 +4,6 @@ import ProtectedRoute from './components/ProtectedRoute';
 import { useAuth } from './hooks/useAuth';
 import Login from './pages/auth/Login';
 import DashboardPage from './pages/dashboard/DashboardPage';
-import DashboardSectionPage from './pages/dashboard/DashboardSectionPage';
 import FacilitiesList from './pages/dashboard/Facilities/FacilitiesList';
 import LocationsPage from './pages/dashboard/Locations/LocationsPage';
 import ChampionsList from './pages/dashboard/Champions/ChampionsList';
@@ -34,10 +33,12 @@ function DashboardSectionRoute() {
   if (!canAccessDashboardPrimarySection(sectionKey, role, scopeLevel)) {
     return <Navigate to="/dashboard" replace />;
   }
-  if (sectionKey === 'systemAdministration') {
-    return <Navigate to="/dashboard/job-posts" replace />;
-  }
-  return <DashboardSectionPage sectionKey={sectionKey} />;
+  const sectionPaths = {
+    resources: '/dashboard/users',
+    sports: '/dashboard/private-facilities',
+    systemAdministration: '/dashboard/job-posts',
+  };
+  return <Navigate to={sectionPaths[sectionKey] || '/dashboard'} replace />;
 }
 
 export default function App() {
