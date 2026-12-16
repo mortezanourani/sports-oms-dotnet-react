@@ -1,19 +1,65 @@
-import { Outlet, useLocation, useNavigate, Link } from 'react-router-dom';
-import { useEffect, useState } from 'react';
-import { Layout, Menu, Button, Typography, Badge, Space, ConfigProvider } from 'antd';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-    DashboardOutlined, MessageOutlined, LogoutOutlined, UserOutlined,
+    Avatar,
+    Badge,
+    Button,
+    Drawer,
+    Grid,
+    Layout,
+    Menu,
+    Space,
+    Typography,
+} from 'antd';
+import {
+    AppstoreOutlined,
+    DashboardOutlined,
+    EnvironmentOutlined,
+    LogoutOutlined,
+    MailOutlined,
+    MenuFoldOutlined,
+    MenuUnfoldOutlined,
+    SettingOutlined,
+    SmileOutlined,
+    TeamOutlined,
+    TrophyOutlined,
+    UserOutlined,
 } from '@ant-design/icons';
 import { useAuth } from '../hooks/useAuth';
 import { logout } from '../api/auth';
-import { useUnreadCount} from '../hooks/useMessages';
+import { useUnreadCount } from '../hooks/useMessages';
 import {
+    canAccessDashboardPrimarySection,
     canAccessDashboardSection,
     DASHBOARD_PRIMARY_SECTIONS,
 } from '../utils/dashboardAccess';
 
-const { Header, Content } = Layout;
-const { Text } = Typography;
+const { Content, Header } = Layout;
+const { Text, Title } = Typography;
+
+const PRIMARY_SECTION_ICONS = {
+    management: <AppstoreOutlined />,
+    resources: <TeamOutlined />,
+    sports: <TrophyOutlined />,
+    youth: <SmileOutlined />,
+    systemAdministration: <SettingOutlined />,
+};
+
+const PAGE_TITLES = {
+    dashboard: 'داشبورد',
+    'private-facilities': 'امور باشگاه‌ها',
+    'msy-gov-facilities': 'اماکن MSY و دولتی',
+    champions: 'قهرمانی',
+    federations: 'فدراسیون‌ها/هیات‌ها',
+    athletes: 'ورزشکاران سازمان‌یافته',
+    users: 'امور اداری',
+    locations: 'استان‌ها و شهرها',
+    'job-posts': 'پست‌های سازمانی',
+    'job-post-types': 'انواع پست',
+    'org-units': 'واحدهای سازمانی',
+    messages: 'پیام‌ها',
+    profile: 'پروفایل کاربری',
+};
 
 const PLACEHOLDER_ITEM = (key, label) => ({
     key,
@@ -22,24 +68,10 @@ const PLACEHOLDER_ITEM = (key, label) => ({
     allowedRoles: ['Admin', 'Manager'],
 });
 
-export default function DashboardLayout() {
-    const { role, scopeLevel, fullName } = useAuth();
-    const navigate = useNavigate();
-    const { pathname } = useLocation();
-    const [displayName, setDisplayName] = useState(fullName);
-    const [selectedSection, setSelectedSection] = useState(null);
-
-    useEffect(() => {
-        const handleProfileUpdate = (event) => setDisplayName(event.detail.fullName);
-        window.addEventListener('profile-updated', handleProfileUpdate);
-        return () => window.removeEventListener('profile-updated', handleProfileUpdate);
-    }, []);
-
-    const { data: unreadData } = useUnreadCount();
-    const ALL_MENU_SECTIONS = [
+function getDashboardSections(role, scopeLevel) {
+    const allSections = [
         {
             key: 'management',
-            label: 'حوزه مدیریت',
             children: [
                 PLACEHOLDER_ITEM('technicalOffice', 'دفتر فنی'),
                 PLACEHOLDER_ITEM('legal', 'حقوقی'),
@@ -50,7 +82,6 @@ export default function DashboardLayout() {
         },
         {
             key: 'resources',
-            label: 'حوزه معاونت توسعه منابع',
             children: [
                 { key: 'users', label: 'امور اداری', path: '/dashboard/users' },
                 PLACEHOLDER_ITEM('finance', 'مالی'),
@@ -62,7 +93,6 @@ export default function DashboardLayout() {
         },
         {
             key: 'sports',
-            label: 'حوزه معاونت ورزشی',
             children: [
                 { key: 'privateFacilities', label: 'امور باشگاه‌ها', path: '/dashboard/private-facilities' },
                 { key: 'federations', label: 'فدراسیون‌ها/هیات‌ها', path: '/dashboard/federations' },
@@ -70,10 +100,9 @@ export default function DashboardLayout() {
                 { key: 'athletes', label: 'ورزشکاران سازمان‌یافته', path: '/dashboard/athletes' },
             ],
         },
-        { key: 'youth', label: 'حوزه معاونت جوانان' },
+        { key: 'youth', children: [] },
         {
             key: 'systemAdministration',
-            label: 'پنل مدیریت سامانه',
             children: [
                 { key: 'locations', label: 'استان‌ها و شهرها', path: '/dashboard/locations' },
                 { key: 'jobPosts', label: 'پست‌های سازمانی', path: '/dashboard/job-posts' },
@@ -83,130 +112,193 @@ export default function DashboardLayout() {
         },
     ];
 
-    const visibleItems = ALL_MENU_SECTIONS.map((section) => {
-        const children = section.children?.filter((item) =>
-            item.disabled
-                ? item.allowedRoles.includes(role)
-                : canAccessDashboardSection(item.key, role, scopeLevel)
-        );
-        return { ...section, children: children?.length ? children : undefined };
-    }).filter((section) => section.children?.length || section.key === 'youth');
-    const routeSection = visibleItems.find((section) =>
-        section.children?.some((item) => item.path === pathname)
+    return allSections
+        .filter(({ key }) => canAccessDashboardPrimarySection(key, role, scopeLevel))
+        .map((section) => ({
+            ...section,
+            children: section.children.filter((item) =>
+                item.disabled
+                    ? item.allowedRoles.includes(role)
+                    : canAccessDashboardSection(item.key, role, scopeLevel)
+            ),
+        }));
+}
+
+function DashboardSidebar({ menuItems, selectedKeys, openKeys, collapsed, onNavigate }) {
+    return (
+        <div className="phoenix-sidebar-inner">
+            <Link className="phoenix-brand" to="/dashboard" onClick={onNavigate}>
+                <span className="phoenix-brand-mark"><TrophyOutlined /></span>
+                <span className="phoenix-brand-copy">
+                    <Text strong>سامانه مدیریت ورزش</Text>
+                    <Text type="secondary">پنل مدیریت</Text>
+                </span>
+            </Link>
+            <div className="phoenix-sidebar-caption">منوی اصلی</div>
+            <Menu
+                className="phoenix-sidebar-menu"
+                mode="inline"
+                inlineCollapsed={collapsed}
+                selectedKeys={selectedKeys}
+                defaultOpenKeys={openKeys}
+                items={menuItems}
+                onClick={({ key }) => {
+                    if (key === 'dashboard') onNavigate?.();
+                }}
+            />
+            <div className="phoenix-sidebar-footer">
+                <span className="phoenix-status-dot" />
+                <span>سامانه فعال است</span>
+            </div>
+        </div>
     );
-    const sectionLandingKey = pathname.match(/^\/dashboard\/([^/]+)$/)?.[1];
-    const manuallySelectedSectionKey = selectedSection?.pathname === pathname
-        && visibleItems.some((section) => section.key === selectedSection.key)
-        ? selectedSection.key
-        : undefined;
-    const activeSectionKey = pathname === '/dashboard'
-        ? undefined
-        : manuallySelectedSectionKey
-            ?? visibleItems.find((section) => section.key === sectionLandingKey)?.key
-            ?? routeSection?.key
-            ?? visibleItems[0]?.key;
-    const activeSection = visibleItems.find((section) => section.key === activeSectionKey);
-    const activeChildKey = activeSection?.children?.find((item) => item.path === pathname)?.key;
-    const isSectionLanding = sectionLandingKey === activeSectionKey;
+}
+
+export default function DashboardLayout() {
+    const { role, scopeLevel, fullName } = useAuth();
+    const navigate = useNavigate();
+    const { pathname } = useLocation();
+    const screens = Grid.useBreakpoint();
+    const isMobile = !screens.lg;
+    const [collapsed, setCollapsed] = useState(false);
+    const [drawerOpen, setDrawerOpen] = useState(false);
+    const [displayName, setDisplayName] = useState(fullName);
+    const { data: unreadData } = useUnreadCount();
+
+    useEffect(() => {
+        const handleProfileUpdate = (event) => setDisplayName(event.detail.fullName);
+        window.addEventListener('profile-updated', handleProfileUpdate);
+        return () => window.removeEventListener('profile-updated', handleProfileUpdate);
+    }, []);
+
+    const sections = useMemo(
+        () => getDashboardSections(role, scopeLevel),
+        [role, scopeLevel],
+    );
+    const currentSectionKey = pathname.match(/^\/dashboard\/([^/]+)$/)?.[1];
+    const currentSection = sections.find((section) => section.key === currentSectionKey);
+    const pathSegment = pathname.split('/').filter(Boolean).at(-1) || 'dashboard';
+    const pageTitle = currentSectionKey && currentSection
+        ? DASHBOARD_PRIMARY_SECTIONS[currentSectionKey]
+        : PAGE_TITLES[pathSegment] || 'داشبورد';
+    const selectedKeys = pathname === '/dashboard'
+        ? ['dashboard']
+        : currentSection
+            ? [currentSection.key]
+            : [sections.flatMap((section) => section.children).find((item) => item.path === pathname)?.key].filter(Boolean);
+
+    const matchingSection = sections.find((section) =>
+            section.children.some((item) => item.path === pathname)
+    );
+    const initialOpenKeys = matchingSection
+        ? [matchingSection.key]
+        : currentSection
+            ? [currentSection.key]
+            : [];
+
+    const menuItems = [
+        {
+            key: 'dashboard',
+            icon: <DashboardOutlined />,
+            label: <Link to="/dashboard" onClick={() => setDrawerOpen(false)}>داشبورد</Link>,
+        },
+        ...sections.map((section) => {
+            const landingPath = section.key === 'systemAdministration'
+                ? '/dashboard/job-posts'
+                : `/dashboard/${section.key}`;
+            const children = section.children.map((item) => ({
+                key: item.key,
+                icon: item.key === 'locations' ? <EnvironmentOutlined /> : undefined,
+                label: item.path
+                    ? <Link to={item.path} onClick={() => setDrawerOpen(false)}>{item.label}</Link>
+                    : item.label,
+                disabled: item.disabled,
+            }));
+            return {
+                key: section.key,
+                icon: PRIMARY_SECTION_ICONS[section.key],
+                label: (
+                    <Link to={landingPath} onClick={() => setDrawerOpen(false)}>
+                        {DASHBOARD_PRIMARY_SECTIONS[section.key]}
+                    </Link>
+                ),
+                ...(children.length ? { children } : {}),
+            };
+        }),
+    ];
 
     const handleLogout = () => {
         logout();
         navigate('/login');
     };
 
+    const sidebar = (
+        <DashboardSidebar
+            menuItems={menuItems}
+            selectedKeys={selectedKeys}
+            openKeys={initialOpenKeys}
+            collapsed={collapsed && !isMobile}
+            onNavigate={() => setDrawerOpen(false)}
+        />
+    );
+
     return (
-        <ConfigProvider
-            theme={{
-                components: {
-                    Layout: {
-                        headerBg: '#00498d',
-                        headerHeight: 48,
-                    },
-                    Menu: {
-                        darkItemBg: 'transparent',
-                        darkItemColor: '#b0d8ff',
-                        darkItemSelectedBg: 'transparent',
-                        darkItemSelectedColor: '#fff',
-                        itemColor: '#333333',
-                        itemSelectedColor: '#fff',
-                    },
-                },
-            }}
-        >
-            <Layout style={{ minHeight: '100vh' }}>
-                <Header style={{ height: 'auto', lineHeight: 'normal', padding: 0, display: 'flex', flexDirection: 'column', position: 'sticky', top: '-48px', zIndex: '999' }}>
-                    <div style={{ minHeight: 48, padding: '0 24px', display: 'flex', alignItems: 'center', gap: 16 }}>
-                        <Text strong style={{ color: 'white', whiteSpace: 'nowrap' }}>{displayName}</Text>
-                        <div style={{ flex: 1, minWidth: 0, overflowX: 'auto' }}>
-                            <Menu
-                                theme="dark"
-                                mode="horizontal"
-                                selectedKeys={pathname === '/dashboard' ? ['dashboard'] : activeSectionKey ? [activeSectionKey] : []}
-                                items={[
-                                    {
-                                        key: 'dashboard',
-                                        label: <Link to="/dashboard">داشبورد</Link>,
-                                        icon: <DashboardOutlined />,
-                                    },
-                                    ...visibleItems.map(({ key }) => ({
-                                        key,
-                                        label: (
-                                            <Link to={key === 'systemAdministration' ? '/dashboard/job-posts' : `/dashboard/${key}`}>
-                                                {DASHBOARD_PRIMARY_SECTIONS[key]}
-                                            </Link>
-                                        ),
-                                    })),
-                                ]}
-                                onClick={({ key }) => {
-                                    if (key === 'dashboard') {
-                                        setSelectedSection(null);
-                                        return;
-                                    }
-                                    setSelectedSection({ key, pathname });
-                                }}
-                                style={{ justifyContent: 'start' }}
-                            />
+        <Layout className={`phoenix-app-shell${collapsed ? ' phoenix-sidebar-collapsed' : ''}`}>
+            {!isMobile && <aside className="phoenix-sidebar">{sidebar}</aside>}
+            <Layout className="phoenix-main">
+                <Header className="phoenix-topbar">
+                    <div className="phoenix-topbar-start">
+                        <Button
+                            type="text"
+                            className="phoenix-icon-button phoenix-nav-toggle"
+                            aria-label="باز کردن منو"
+                            icon={isMobile
+                                ? <MenuUnfoldOutlined />
+                                : collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+                            onClick={() => isMobile ? setDrawerOpen(true) : setCollapsed((value) => !value)}
+                        />
+                        <div className="phoenix-page-heading">
+                            <Title level={4}>{pageTitle}</Title>
                         </div>
-                        <Space>
-                            <Link to="/dashboard/profile">
-                                <Button style={{ background: 'transparent', color: 'white' }} icon={<UserOutlined />}></Button>
-                            </Link>
-                            <Link to="/dashboard/messages">
-                                <Badge count={unreadData?.unreadCount} size="small" offset={[10, 0]}>
-                                    <Button style={{ background: 'transparent', color: 'white' }} icon={<MessageOutlined />}></Button>
-                                </Badge>
-                            </Link>
-                            <Button style={{ background: 'transparent' }} icon={<LogoutOutlined />} onClick={handleLogout} danger></Button>
-                        </Space>
                     </div>
-                    {activeSection && (
-                        <div style={{ padding: '0', background: 'white', display: 'flex', gap: '16px',  overflowX: 'auto' }}>
-                            <Menu
-                                theme="light"
-                                mode="horizontal"
-                                selectedKeys={isSectionLanding ? ['section-home'] : activeChildKey ? [activeChildKey] : []}
-                                items={[
-                                    ...(activeSection.key === 'systemAdministration' ? [] : [{
-                                        key: 'section-home',
-                                        label: <Link to={`/dashboard/${activeSection.key}`}>نمای کلی</Link>,
-                                        style: { padding: '18px 16px 8px' },
-                                    }]),
-                                    ...(activeSection.children || []).map((item) => ({
-                                        key: item.key,
-                                        label: item.path ? <Link to={item.path}>{item.label}</Link> : item.label,
-                                        disabled: item.disabled,
-                                        style: { padding: '18px 16px 8px' }
-                                    })),
-                                ]}
-                                style={{ padding: '0 8px', flexGrow: 1, justifyContent: 'end', background: 'transparent' }}
-                            />
-                        </div>
-                    )}
+                    <Space size={8} className="phoenix-topbar-actions">
+                        <Link to="/dashboard/messages" aria-label="پیام‌ها">
+                            <Badge count={unreadData?.unreadCount} size="small">
+                                <Button type="text" className="phoenix-icon-button" icon={<MailOutlined />} />
+                            </Badge>
+                        </Link>
+                        <Link to="/dashboard/profile" className="phoenix-user-link">
+                            <Avatar icon={<UserOutlined />} />
+                            <span className="phoenix-user-copy">
+                                <Text strong>{displayName || 'کاربر'}</Text>
+                                <Text type="secondary">{role || 'کاربر سامانه'}</Text>
+                            </span>
+                        </Link>
+                        <Button
+                            type="text"
+                            className="phoenix-icon-button phoenix-logout-button"
+                            aria-label="خروج"
+                            icon={<LogoutOutlined />}
+                            onClick={handleLogout}
+                        />
+                    </Space>
                 </Header>
-                <Content style={{ margin: 24 }}>
+                <Content className="phoenix-content">
                     <Outlet />
+                    <footer className="phoenix-footer">سامانه مدیریت ورزش</footer>
                 </Content>
             </Layout>
-        </ConfigProvider>
+            <Drawer
+                className="phoenix-mobile-drawer"
+                placement="right"
+                open={drawerOpen}
+                onClose={() => setDrawerOpen(false)}
+                width={288}
+                closable={false}
+                styles={{ body: { padding: 0 } }}
+            >
+                {sidebar}
+            </Drawer>
+        </Layout>
     );
 }
