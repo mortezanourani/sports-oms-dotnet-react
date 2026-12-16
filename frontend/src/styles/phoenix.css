@@ -42,7 +42,7 @@ select {
 .phoenix-app-shell.ant-layout {
     display: flex;
     min-height: 100vh;
-    flex-direction: row;
+    flex-direction: column;
     background: var(--phoenix-canvas);
     direction: rtl;
 }
@@ -50,10 +50,10 @@ select {
 .phoenix-sidebar {
     position: sticky;
     z-index: 20;
-    top: 0;
+    top: 76px;
     flex: 0 0 var(--phoenix-sidebar-width);
     width: var(--phoenix-sidebar-width);
-    height: 100vh;
+    height: calc(100vh - 76px);
     overflow: hidden;
     border-left: 1px solid var(--phoenix-border);
     background: #fff;
@@ -234,6 +234,13 @@ select {
 }
 
 .phoenix-main.ant-layout {
+    min-width: 0;
+    flex: 1 1 auto;
+    flex-direction: row;
+    background: var(--phoenix-canvas);
+}
+
+.phoenix-page.ant-layout {
     min-width: 0;
     flex: 1 1 auto;
     background: var(--phoenix-canvas);
@@ -641,6 +648,7 @@ select {
 }
 
 .phoenix-theme-dark .phoenix-main.ant-layout,
+.phoenix-theme-dark .phoenix-page.ant-layout,
 .phoenix-theme-dark .phoenix-content.ant-layout-content {
     background: var(--phoenix-canvas);
 }

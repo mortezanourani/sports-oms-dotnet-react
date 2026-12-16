@@ -135,13 +135,6 @@ function getDashboardSections(role, scopeLevel) {
 function DashboardSidebar({ menuItems, selectedKeys, openKeys, collapsed, onNavigate }) {
     return (
         <div className="phoenix-sidebar-inner">
-            <Link className="phoenix-brand" to="/dashboard" onClick={onNavigate}>
-                <span className="phoenix-brand-mark"><TrophyOutlined /></span>
-                <span className="phoenix-brand-copy">
-                    <Text strong>سامانه مدیریت ورزش</Text>
-                    <Text type="secondary">پنل مدیریت</Text>
-                </span>
-            </Link>
             <div className="phoenix-sidebar-caption">منوی اصلی</div>
             <Menu
                 className="phoenix-sidebar-menu"
@@ -321,92 +314,94 @@ export default function DashboardLayout() {
             }}
         >
         <Layout className={`phoenix-app-shell${collapsed ? ' phoenix-sidebar-collapsed' : ''}${darkMode ? ' phoenix-theme-dark' : ''}`}>
-            {!isMobile && <aside className="phoenix-sidebar">{sidebar}</aside>}
-            <Layout className="phoenix-main">
-                <Header className="phoenix-topbar">
-                    <div className="phoenix-topbar-start">
-                        <Button
-                            type="text"
-                            className="phoenix-icon-button phoenix-nav-toggle"
-                            aria-label="باز کردن منو"
-                            icon={isMobile
-                                ? <MenuUnfoldOutlined />
-                                : collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-                            onClick={() => isMobile ? setDrawerOpen(true) : setCollapsed((value) => !value)}
+            <Header className="phoenix-topbar">
+                <div className="phoenix-topbar-start">
+                    <Button
+                        type="text"
+                        className="phoenix-icon-button phoenix-nav-toggle"
+                        aria-label="باز کردن منو"
+                        icon={isMobile
+                            ? <MenuUnfoldOutlined />
+                            : collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+                        onClick={() => isMobile ? setDrawerOpen(true) : setCollapsed((value) => !value)}
+                    />
+                    <Link className="phoenix-topbar-brand" to="/dashboard">
+                        <span className="phoenix-brand-mark"><TrophyOutlined /></span>
+                        <span className="phoenix-topbar-brand-copy">
+                            <Text strong>سامانه مدیریت ورزش</Text>
+                            <Text type="secondary">{pageTitle}</Text>
+                        </span>
+                    </Link>
+                </div>
+                <Space size={8} className="phoenix-topbar-actions">
+                    <AutoComplete
+                        className="phoenix-global-search"
+                        classNames={darkMode ? { popup: { root: 'phoenix-dropdown-dark' } } : undefined}
+                        value={searchValue}
+                        options={searchOptions}
+                        onChange={setSearchValue}
+                        onSelect={(path) => {
+                            navigate(path);
+                            setSearchValue('');
+                        }}
+                        filterOption={false}
+                        placeholder="جستجوی صفحات"
+                    >
+                        <Input
+                            allowClear
+                            prefix={<SearchOutlined />}
+                            aria-label="جستجو در صفحات"
                         />
-                        <Link className="phoenix-topbar-brand" to="/dashboard">
-                            <span className="phoenix-brand-mark"><TrophyOutlined /></span>
-                            <span className="phoenix-topbar-brand-copy">
-                                <Text strong>سامانه مدیریت ورزش</Text>
-                                <Text type="secondary">{pageTitle}</Text>
-                            </span>
-                        </Link>
-                    </div>
-                    <Space size={8} className="phoenix-topbar-actions">
-                        <AutoComplete
-                            className="phoenix-global-search"
-                            classNames={darkMode ? { popup: { root: 'phoenix-dropdown-dark' } } : undefined}
-                            value={searchValue}
-                            options={searchOptions}
-                            onChange={setSearchValue}
-                            onSelect={(path) => {
-                                navigate(path);
-                                setSearchValue('');
-                            }}
-                            filterOption={false}
-                            placeholder="جستجوی صفحات"
-                        >
-                            <Input
-                                allowClear
-                                prefix={<SearchOutlined />}
-                                aria-label="جستجو در صفحات"
-                            />
-                        </AutoComplete>
+                    </AutoComplete>
+                    <Button
+                        type="text"
+                        className="phoenix-icon-button"
+                        aria-label={darkMode ? 'فعال‌کردن پوسته روشن' : 'فعال‌کردن پوسته تیره'}
+                        icon={darkMode ? <SunOutlined /> : <MoonOutlined />}
+                        onClick={handleThemeToggle}
+                    />
+                    <Link to="/dashboard/messages" aria-label="پیام‌ها">
+                        <Badge count={unreadData?.unreadCount} size="small">
+                            <Button type="text" className="phoenix-icon-button" aria-label="پیام‌ها" icon={<BellOutlined />} />
+                        </Badge>
+                    </Link>
+                    <Dropdown
+                        classNames={darkPopupClassNames}
+                        menu={quickLinksMenu}
+                        placement="bottomLeft"
+                        trigger={['click']}
+                    >
                         <Button
                             type="text"
                             className="phoenix-icon-button"
-                            aria-label={darkMode ? 'فعال‌کردن پوسته روشن' : 'فعال‌کردن پوسته تیره'}
-                            icon={darkMode ? <SunOutlined /> : <MoonOutlined />}
-                            onClick={handleThemeToggle}
+                            aria-label="میانبرهای سامانه"
+                            icon={<AppstoreOutlined />}
                         />
-                        <Link to="/dashboard/messages" aria-label="پیام‌ها">
-                            <Badge count={unreadData?.unreadCount} size="small">
-                                <Button type="text" className="phoenix-icon-button" aria-label="پیام‌ها" icon={<BellOutlined />} />
-                            </Badge>
-                        </Link>
-                        <Dropdown
-                            classNames={darkPopupClassNames}
-                            menu={quickLinksMenu}
-                            placement="bottomLeft"
-                            trigger={['click']}
-                        >
-                            <Button
-                                type="text"
-                                className="phoenix-icon-button"
-                                aria-label="میانبرهای سامانه"
-                                icon={<AppstoreOutlined />}
-                            />
-                        </Dropdown>
-                        <Dropdown
-                            classNames={darkPopupClassNames}
-                            menu={userMenu}
-                            placement="bottomLeft"
-                            trigger={['click']}
-                        >
-                            <Button type="text" className="phoenix-avatar-button" aria-label="منوی کاربر">
-                                <Avatar icon={<UserOutlined />} />
-                                <span className="phoenix-user-copy">
-                                    <Text strong>{displayName || 'کاربر'}</Text>
-                                    <Text type="secondary">{role || 'کاربر سامانه'}</Text>
-                                </span>
-                            </Button>
-                        </Dropdown>
-                    </Space>
-                </Header>
-                <Content className="phoenix-content">
-                    <Outlet />
-                    <footer className="phoenix-footer">سامانه مدیریت ورزش</footer>
-                </Content>
+                    </Dropdown>
+                    <Dropdown
+                        classNames={darkPopupClassNames}
+                        menu={userMenu}
+                        placement="bottomLeft"
+                        trigger={['click']}
+                    >
+                        <Button type="text" className="phoenix-avatar-button" aria-label="منوی کاربر">
+                            <Avatar icon={<UserOutlined />} />
+                            <span className="phoenix-user-copy">
+                                <Text strong>{displayName || 'کاربر'}</Text>
+                                <Text type="secondary">{role || 'کاربر سامانه'}</Text>
+                            </span>
+                        </Button>
+                    </Dropdown>
+                </Space>
+            </Header>
+            <Layout className="phoenix-main">
+                {!isMobile && <aside className="phoenix-sidebar">{sidebar}</aside>}
+                <Layout className="phoenix-page">
+                    <Content className="phoenix-content">
+                        <Outlet />
+                        <footer className="phoenix-footer">سامانه مدیریت ورزش</footer>
+                    </Content>
+                </Layout>
             </Layout>
             <Drawer
                 className="phoenix-mobile-drawer"
