@@ -267,23 +267,75 @@ select {
     gap: 14px;
 }
 
-.phoenix-page-heading {
+.phoenix-topbar-brand {
     display: flex;
     min-width: 0;
-    flex-direction: column;
-    gap: 2px;
+    align-items: center;
+    gap: 10px;
+    color: var(--phoenix-ink);
 }
 
-.phoenix-page-heading .phoenix-breadcrumb {
+.phoenix-topbar-brand:hover,
+.phoenix-topbar-brand:focus {
+    color: var(--phoenix-ink);
+}
+
+.phoenix-topbar-brand .phoenix-brand-mark {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+    font-size: 18px;
+}
+
+.phoenix-topbar-brand-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    line-height: 1.5;
+}
+
+.phoenix-topbar-brand-copy .ant-typography:first-child {
+    color: var(--phoenix-ink);
+    font-size: 13px;
+}
+
+.phoenix-topbar-brand-copy .ant-typography:last-child {
     color: var(--phoenix-muted);
+    font-size: 10px;
+}
+
+.phoenix-global-search {
+    width: clamp(170px, 20vw, 260px);
+}
+
+.phoenix-global-search .ant-input-affix-wrapper {
+    border-color: #e7eaf0;
+    border-radius: 20px;
+    background: #f8f9fc;
     font-size: 11px;
 }
 
-.phoenix-page-heading .ant-typography {
-    margin: 0;
+.phoenix-global-search .ant-input {
+    background: transparent;
+}
+
+.phoenix-avatar-button.ant-btn {
+    display: inline-flex;
+    height: 42px;
+    align-items: center;
+    gap: 9px;
+    padding: 3px 8px;
+    border-radius: 22px;
     color: var(--phoenix-ink);
-    font-size: 17px;
-    font-weight: 600;
+}
+
+.phoenix-avatar-button.ant-btn:hover {
+    background: #f5f7fb;
+}
+
+.phoenix-avatar-button .ant-avatar {
+    background: #e9efff;
+    color: var(--phoenix-primary);
 }
 
 .phoenix-icon-button.ant-btn {
@@ -495,14 +547,63 @@ select {
         gap: 8px;
     }
 
-    .phoenix-page-heading .phoenix-breadcrumb,
     .phoenix-user-copy,
     .phoenix-logout-button {
         display: none;
     }
 
-    .phoenix-page-heading .ant-typography {
-        font-size: 14px;
+    .phoenix-topbar-brand-copy {
+        display: none;
+    }
+
+    .phoenix-global-search {
+        width: 36px;
+    }
+
+    .phoenix-global-search .ant-input-affix-wrapper {
+        width: 36px;
+        padding-inline: 10px;
+        border-color: transparent;
+        background: transparent;
+    }
+
+    .phoenix-global-search .ant-input {
+        width: 0;
+        padding: 0;
+        opacity: 0;
+    }
+
+    .phoenix-global-search .ant-input-prefix {
+        margin-inline-end: 0;
+    }
+
+    .phoenix-global-search .ant-input-suffix {
+        display: none;
+    }
+
+    .phoenix-global-search:focus-within {
+        position: absolute;
+        z-index: 20;
+        top: 12px;
+        left: 12px;
+        width: 180px;
+        background: #fff;
+    }
+
+    .phoenix-global-search:focus-within .ant-input-affix-wrapper {
+        width: 180px;
+        border-color: var(--phoenix-border);
+        background: #fff;
+    }
+
+    .phoenix-global-search:focus-within .ant-input {
+        width: auto;
+        padding: 0 7px;
+        opacity: 1;
+    }
+
+    .phoenix-global-search:focus-within .ant-input-suffix {
+        display: flex;
     }
 
     .phoenix-topbar-actions {
@@ -516,4 +617,119 @@ select {
     .phoenix-content.ant-layout-content {
         padding: 18px 12px 12px;
     }
+}
+
+.phoenix-theme-dark {
+    --phoenix-ink: #e6e9f2;
+    --phoenix-muted: #a0a9bf;
+    --phoenix-border: #34394a;
+    --phoenix-canvas: #1b1f2c;
+}
+
+.phoenix-theme-dark .phoenix-sidebar,
+.phoenix-theme-dark .phoenix-sidebar-inner,
+.phoenix-theme-dark .phoenix-brand,
+.phoenix-theme-dark .phoenix-sidebar-footer {
+    border-color: var(--phoenix-border);
+    background: #222638;
+}
+
+.phoenix-theme-dark .phoenix-brand-copy .ant-typography:first-child,
+.phoenix-theme-dark .phoenix-topbar-brand-copy .ant-typography:first-child,
+.phoenix-theme-dark .phoenix-user-copy .ant-typography:first-child {
+    color: var(--phoenix-ink);
+}
+
+.phoenix-theme-dark .phoenix-main.ant-layout,
+.phoenix-theme-dark .phoenix-content.ant-layout-content {
+    background: var(--phoenix-canvas);
+}
+
+.phoenix-theme-dark .phoenix-topbar.ant-layout-header {
+    border-color: var(--phoenix-border);
+    background: rgba(34, 38, 56, 0.96);
+}
+
+.phoenix-theme-dark .phoenix-sidebar-menu.ant-menu {
+    background: transparent;
+    color: #c3c9d8;
+}
+
+.phoenix-theme-dark .phoenix-sidebar-menu .ant-menu-item-selected {
+    background: #303b5a !important;
+}
+
+.phoenix-theme-dark .phoenix-sidebar-menu .ant-menu-item:hover,
+.phoenix-theme-dark .phoenix-sidebar-menu .ant-menu-submenu-title:hover,
+.phoenix-theme-dark .phoenix-user-link:hover,
+.phoenix-theme-dark .phoenix-avatar-button.ant-btn:hover {
+    background: #2a3044;
+}
+
+.phoenix-theme-dark .phoenix-content .ant-card,
+.phoenix-theme-dark .phoenix-content .ant-table-wrapper {
+    border-color: var(--phoenix-border);
+    background: #222638;
+}
+
+.phoenix-theme-dark .phoenix-content .ant-table,
+.phoenix-theme-dark .phoenix-content .ant-table-container,
+.phoenix-theme-dark .phoenix-content .ant-table-content {
+    background: #222638;
+    color: #c3c9d8;
+}
+
+.phoenix-theme-dark .phoenix-content .ant-table-thead > tr > th {
+    border-color: var(--phoenix-border);
+    background: #292e42;
+    color: #c3c9d8;
+}
+
+.phoenix-theme-dark .phoenix-content .ant-table-tbody > tr > td,
+.phoenix-theme-dark .phoenix-content .ant-card-head {
+    border-color: var(--phoenix-border);
+}
+
+.phoenix-theme-dark .phoenix-content .ant-table-tbody > tr:hover > td {
+    background: #292e42 !important;
+}
+
+.phoenix-theme-dark .phoenix-global-search .ant-input-affix-wrapper {
+    border-color: #34394a;
+    background: #292e42;
+}
+
+.phoenix-theme-dark .phoenix-global-search:focus-within .ant-input-affix-wrapper {
+    background: #292e42;
+}
+
+.phoenix-theme-dark .phoenix-global-search .ant-input,
+.phoenix-theme-dark .phoenix-global-search .ant-input::placeholder,
+.phoenix-theme-dark .phoenix-icon-button.ant-btn {
+    color: #c3c9d8;
+}
+
+.phoenix-theme-dark .phoenix-nav-toggle.ant-btn {
+    background: #292e42;
+}
+
+.phoenix-theme-dark .phoenix-mobile-drawer .ant-drawer-content {
+    background: #222638;
+}
+
+.phoenix-dropdown-dark.ant-select-dropdown,
+.phoenix-dropdown-dark .ant-dropdown-menu {
+    border: 1px solid #34394a;
+    background: #222638;
+    color: #e6e9f2;
+}
+
+.phoenix-dropdown-dark .ant-select-item-option-content,
+.phoenix-dropdown-dark .ant-dropdown-menu-title-content {
+    color: #e6e9f2;
+}
+
+.phoenix-dropdown-dark .ant-select-item-option-active,
+.phoenix-dropdown-dark .ant-dropdown-menu-item:hover {
+    background: #303b5a;
 }
