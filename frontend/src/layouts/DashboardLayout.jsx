@@ -2,41 +2,18 @@ import { Outlet, useLocation, useNavigate, Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { Layout, Menu, Button, Typography, Badge, Space, ConfigProvider } from 'antd';
 import {
-    MessageOutlined, LogoutOutlined, UserOutlined,
+    DashboardOutlined, MessageOutlined, LogoutOutlined, UserOutlined,
 } from '@ant-design/icons';
 import { useAuth } from '../hooks/useAuth';
 import { logout } from '../api/auth';
 import { useUnreadCount} from '../hooks/useMessages';
+import {
+    canAccessDashboardSection,
+    DASHBOARD_PRIMARY_SECTIONS,
+} from '../utils/dashboardAccess';
 
 const { Header, Content } = Layout;
 const { Text } = Typography;
-
-// Maps each backend role (matching the C# UserRole enum's exact string
-// values) to the set of dashboard sections that role is allowed to see.
-// This must stay in sync with the [Authorize(Roles = "...")] attributes
-// on each controller — this list only controls what's SHOWN in the menu;
-// the real enforcement always happens server-side regardless of what
-// this object says.
-const ROLE_MENU = {
-    Admin: ['privateFacilities', 'msyGovFacilities', 'champions', 'federations', 'athletes', 'locations', 'jobPosts', 'jobPostTypes', 'orgUnits', 'users', 'messages'],
-    Manager: ['privateFacilities', 'msyGovFacilities', 'champions', 'federations', 'athletes', 'users', 'messages'],
-    HumanResourceManager: ['users', 'messages'],
-    HumanResourceOfficer: ['users', 'messages'],
-    M88Manager: ['msyGovFacilities', 'messages'],
-    M88Officer: ['msyGovFacilities', 'messages'],
-    M5Manager: ['privateFacilities', 'messages'],
-    M5Officer: ['privateFacilities', 'messages'],
-    InsuranceOfficer: ['athletes', 'messages'],
-    SportsManager: ['champions', 'federations', 'messages'],
-    SportsOfficer: ['champions', 'federations', 'messages'],
-    FederationRep: ['messages'],
-};
-
-const SCOPE_RESTRICTION = {
-    Mastery: [],
-    Province: ['locations'],
-    City: ['locations'],
-}
 
 const PLACEHOLDER_ITEM = (key, label) => ({
     key,
@@ -106,26 +83,31 @@ export default function DashboardLayout() {
         },
     ];
 
-    const allowedKeys = ROLE_MENU[role] || [];
-    const notAllowedKeys = SCOPE_RESTRICTION[scopeLevel] || [];
     const visibleItems = ALL_MENU_SECTIONS.map((section) => {
         const children = section.children?.filter((item) =>
             item.disabled
                 ? item.allowedRoles.includes(role)
-                : allowedKeys.includes(item.key) && !notAllowedKeys.includes(item.key)
+                : canAccessDashboardSection(item.key, role, scopeLevel)
         );
         return { ...section, children: children?.length ? children : undefined };
-    }).filter((section) => section.children?.length);
+    }).filter((section) => section.children?.length || section.key === 'youth');
     const routeSection = visibleItems.find((section) =>
-        section.children.some((item) => item.path === pathname)
+        section.children?.some((item) => item.path === pathname)
     );
+    const sectionLandingKey = pathname.match(/^\/dashboard\/([^/]+)$/)?.[1];
     const manuallySelectedSectionKey = selectedSection?.pathname === pathname
         && visibleItems.some((section) => section.key === selectedSection.key)
         ? selectedSection.key
         : undefined;
-    const activeSectionKey = manuallySelectedSectionKey ?? routeSection?.key ?? visibleItems[0]?.key;
+    const activeSectionKey = pathname === '/dashboard'
+        ? undefined
+        : manuallySelectedSectionKey
+            ?? visibleItems.find((section) => section.key === sectionLandingKey)?.key
+            ?? routeSection?.key
+            ?? visibleItems[0]?.key;
     const activeSection = visibleItems.find((section) => section.key === activeSectionKey);
-    const activeChildKey = activeSection?.children.find((item) => item.path === pathname)?.key;
+    const activeChildKey = activeSection?.children?.find((item) => item.path === pathname)?.key;
+    const isSectionLanding = sectionLandingKey === activeSectionKey;
 
     const handleLogout = () => {
         logout();
@@ -159,9 +141,29 @@ export default function DashboardLayout() {
                             <Menu
                                 theme="dark"
                                 mode="horizontal"
-                                selectedKeys={activeSectionKey ? [activeSectionKey] : []}
-                                items={visibleItems.map(({ key, label }) => ({ key, label }))}
-                                onClick={({ key }) => setSelectedSection({ key, pathname })}
+                                selectedKeys={pathname === '/dashboard' ? ['dashboard'] : activeSectionKey ? [activeSectionKey] : []}
+                                items={[
+                                    {
+                                        key: 'dashboard',
+                                        label: <Link to="/dashboard">داشبورد</Link>,
+                                        icon: <DashboardOutlined />,
+                                    },
+                                    ...visibleItems.map(({ key }) => ({
+                                        key,
+                                        label: (
+                                            <Link to={key === 'systemAdministration' ? '/dashboard/job-posts' : `/dashboard/${key}`}>
+                                                {DASHBOARD_PRIMARY_SECTIONS[key]}
+                                            </Link>
+                                        ),
+                                    })),
+                                ]}
+                                onClick={({ key }) => {
+                                    if (key === 'dashboard') {
+                                        setSelectedSection(null);
+                                        return;
+                                    }
+                                    setSelectedSection({ key, pathname });
+                                }}
                                 style={{ justifyContent: 'start' }}
                             />
                         </div>
@@ -182,13 +184,20 @@ export default function DashboardLayout() {
                             <Menu
                                 theme="light"
                                 mode="horizontal"
-                                selectedKeys={activeChildKey ? [activeChildKey] : []}
-                                items={activeSection.children.map((item) => ({
-                                    key: item.key,
-                                    label: item.path ? <Link to={item.path}>{item.label}</Link> : item.label,
-                                    disabled: item.disabled,
-                                    style: { padding: '18px 16px 8px' }
-                                }))}
+                                selectedKeys={isSectionLanding ? ['section-home'] : activeChildKey ? [activeChildKey] : []}
+                                items={[
+                                    ...(activeSection.key === 'systemAdministration' ? [] : [{
+                                        key: 'section-home',
+                                        label: <Link to={`/dashboard/${activeSection.key}`}>نمای کلی</Link>,
+                                        style: { padding: '18px 16px 8px' },
+                                    }]),
+                                    ...(activeSection.children || []).map((item) => ({
+                                        key: item.key,
+                                        label: item.path ? <Link to={item.path}>{item.label}</Link> : item.label,
+                                        disabled: item.disabled,
+                                        style: { padding: '18px 16px 8px' }
+                                    })),
+                                ]}
                                 style={{ padding: '0 8px', flexGrow: 1, justifyContent: 'end', background: 'transparent' }}
                             />
                         </div>
