@@ -18,7 +18,7 @@ Sports OMS replaces a single-city, monolithic organizational-management system w
 - **User profiles** — authenticated users can update their own name and change their password after confirming their current password
 - **Internal messaging** — users can send reports and messages to one another, including file attachments
 
-Public-facing pages expose read-only statistics (facilities, champions, athlete counts) with no login required. Everything else lives behind an authenticated, role- and geography-scoped dashboard.
+Public statistics are available through read-only API endpoints (facilities, champions, and athlete counts). The dashboard lives behind an authenticated, role- and geography-scoped interface.
 
 ---
 
