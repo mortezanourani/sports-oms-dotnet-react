@@ -11,7 +11,7 @@ public static class UserImportAuthorization
 
         return uploaderRole switch
         {
-            UserRole.Admin => true,
+            UserRole.SuperAdministrator or UserRole.Admin => targetRole != UserRole.SuperAdministrator,
             UserRole.Manager => targetRole != UserRole.Admin,
             UserRole.HumanResourceManager or UserRole.HumanResourceOfficer =>
                 targetRole is not (UserRole.Admin or UserRole.Manager),

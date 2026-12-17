@@ -13,11 +13,11 @@ namespace Backend.Controllers
 {
     [ApiController]
     [Route("api/users")]
-    [Authorize(Roles = "Admin,Manager,HumanResourceManager,HumanResourceOfficer,SportsManager,SportsOfficer")]
+    [Authorize(Roles = "SuperAdministrator,Admin,Manager,HumanResourceManager,HumanResourceOfficer,SportsManager,SportsOfficer")]
     public class UsersController : ControllerBase
     {
         private const string ImportDefaultPassword = "P@ssw0rd";
-        private const string UserManagementRoles = "Admin,Manager,HumanResourceManager,HumanResourceOfficer";
+        private const string UserManagementRoles = "SuperAdministrator,Admin,Manager,HumanResourceManager,HumanResourceOfficer";
 
         private readonly ApplicationDbContext _db;
         private readonly UserManager<ApplicationUser> _userManager;
@@ -37,7 +37,7 @@ namespace Backend.Controllers
         }
 
         // Geographic restrictions apply to all target roles:
-        // - Mastery scope can manage any scope
+        // - SuperAdministrator can manage any scope
         // - Province scope can manage that province and its cities
         // - City scope can manage only that city
         // 
@@ -53,15 +53,23 @@ namespace Backend.Controllers
             var myRole = User.Role();
             var myScope = User.ScopeLevel();
 
+            if (targetScopeLevel == nameof(ScopeLevel.Mastery))
+                return User.IsSuperAdministrator() &&
+                       targetRole == nameof(UserRole.SuperAdministrator);
+
+            if (targetRole == nameof(UserRole.SuperAdministrator))
+                return false;
+
+            if (User.IsSuperAdministrator())
+                return true;
+
+            if (myScope == nameof(ScopeLevel.Mastery))
+                return false;
+
             // Admin scope restrictions
             if (myRole == "Admin")
             {
-                if (myScope == "Mastery")
-                {
-                    // Mastery Admin can manage all Admin users (any scope)
-                    return true;
-                }
-                else if (myScope == "Province")
+                if (myScope == "Province")
                 {
                     // Province Admin can only manage Province Admin and City Admin in their province
                     if (targetScopeLevel == "Mastery") return false;
@@ -81,11 +89,7 @@ namespace Backend.Controllers
             // Manager scope restrictions
             if (myRole == "Manager")
             {
-                if (myScope == "Mastery")
-                {
-                    return true;
-                }
-                else if (myScope == "Province")
+                if (myScope == "Province")
                 {
                     return targetProvinceId == User.ScopeProvinceId();
                 }
@@ -99,11 +103,7 @@ namespace Backend.Controllers
             if (myRole is "SportsManager" or "SportsOfficer")
             {
                 bool isInAllowedScope;
-                if (myScope == "Mastery")
-                {
-                    isInAllowedScope = targetScopeLevel is "Mastery" or "Province" or "City";
-                }
-                else if (myScope == "Province")
+                if (myScope == "Province")
                 {
                     isInAllowedScope = (targetScopeLevel == "Province" && targetProvinceId == User.ScopeProvinceId()) ||
                                       (targetScopeLevel == "City" && targetProvinceId == User.ScopeProvinceId());
@@ -132,11 +132,7 @@ namespace Backend.Controllers
                 }
 
                 // Check scope
-                if (myScope == "Mastery")
-                {
-                    return true;
-                }
-                else if (myScope == "Province")
+                if (myScope == "Province")
                 {
                     return targetProvinceId == User.ScopeProvinceId();
                 }
@@ -153,23 +149,24 @@ namespace Backend.Controllers
 
         // Helper methods for role-based permissions
         private bool HasUserManagementRole() => 
-            User.Role() is "Admin" or "Manager" or "HumanResourceManager" or "HumanResourceOfficer";
+            User.Role() is "SuperAdministrator" or "Admin" or "Manager" or "HumanResourceManager" or "HumanResourceOfficer";
 
         // Check if current user has permission to create users
         // Does NOT include FederationRep - that's handled in FederationsController
         private bool CanCreateUsers() => 
-            User.Role() is "Admin" or "Manager" or "HumanResourceManager" or "HumanResourceOfficer";
+            User.Role() is "SuperAdministrator" or "Admin" or "Manager" or "HumanResourceManager" or "HumanResourceOfficer";
 
         // Check if current user has permission to edit users
         private bool CanEditUsers() => 
-            User.Role() is "Admin" or "Manager" or "HumanResourceManager" or "HumanResourceOfficer";
+            User.Role() is "SuperAdministrator" or "Admin" or "Manager" or "HumanResourceManager" or "HumanResourceOfficer";
 
         // Check if current user has permission to deactivate users
         private bool CanDeactivateUsers() =>
-            User.Role() is "Admin" or "Manager" or "HumanResourceManager" or "SportsManager";
+            User.Role() is "SuperAdministrator" or "Admin" or "Manager" or "HumanResourceManager" or "SportsManager";
 
         private static int RolePriority(UserRole role) => role switch
         {
+            UserRole.SuperAdministrator => 5,
             UserRole.Admin => 4,
             UserRole.Manager => 3,
             UserRole.HumanResourceManager => 2,
@@ -256,11 +253,7 @@ namespace Backend.Controllers
             if (myRole is "SportsManager" or "SportsOfficer")
             {
                 // SportsManager and SportsOfficer can see users in their scope
-                if (myScope == "Mastery")
-                {
-                    // Mastery can see all users (except FederationRep)
-                }
-                else if (myScope == "Province")
+                if (myScope == "Province")
                 {
                     qs = qs.Where(u => 
                         (u.ScopeLevel == ScopeLevel.Province && u.ScopeProvinceId == myProvinceId) ||
@@ -274,11 +267,7 @@ namespace Backend.Controllers
             else if (myRole is "HumanResourceManager" or "HumanResourceOfficer")
             {
                 // HumanResourceManager and HumanResourceOfficer have scope restrictions
-                if (myScope == "Mastery")
-                {
-                    // Mastery can see all users (except FederationRep)
-                }
-                else if (myScope == "Province")
+                if (myScope == "Province")
                 {
                     qs = qs.Where(u => 
                         (u.ScopeLevel == ScopeLevel.Province && u.ScopeProvinceId == myProvinceId) ||
@@ -289,9 +278,9 @@ namespace Backend.Controllers
                     qs = qs.Where(u => u.ScopeLevel == ScopeLevel.City && u.ScopeCityId == myCityId);
                 }
             }
-            else if (myScope == "Mastery")
+            else if (User.IsSuperAdministrator())
             {
-                // Mastery scope can see all users (except FederationRep)
+                // SuperAdministrator can see all users (except FederationRep)
             }
             else if (myScope == "Province")
             {
@@ -303,6 +292,13 @@ namespace Backend.Controllers
             {
                 qs = qs.Where(u => u.ScopeLevel == ScopeLevel.City && u.ScopeCityId == myCityId);
             }
+            else
+            {
+                qs = qs.Where(_ => false);
+            }
+
+            if (myScope == nameof(ScopeLevel.Mastery) && !User.IsSuperAdministrator())
+                qs = qs.Where(_ => false);
 
             var count = await qs.CountAsync();
             var items = await qs.Skip((page - 1) * pageSize).Take(pageSize)
@@ -382,6 +378,9 @@ namespace Backend.Controllers
 
             if (!Enum.TryParse<UserRole>(dto.Role, out var roleEnum) || !Enum.IsDefined(roleEnum))
                 return BadRequest(new { detail = "نقش انتخاب‌شده معتبر نیست" });
+
+            if (roleEnum == UserRole.SuperAdministrator)
+                return BadRequest(new { detail = "ایجاد مدیر ارشد از طریق حساب راه‌اندازی سامانه انجام می‌شود" });
             
             // FederationRep accounts are managed through Federations API
             if (roleEnum == UserRole.FederationRep)
@@ -390,6 +389,9 @@ namespace Backend.Controllers
             if (!Enum.TryParse<ScopeLevel>(dto.ScopeLevel, out var scopeLevelEnum) ||
                 !Enum.IsDefined(scopeLevelEnum))
                 return BadRequest(new { detail = "سطح دسترسی جغرافیایی معتبر نیست" });
+
+            if ((scopeLevelEnum == ScopeLevel.Mastery) != (roleEnum == UserRole.SuperAdministrator))
+                return BadRequest(new { detail = "سطح سراسری فقط برای مدیر ارشد مجاز است" });
 
             if (!CanCreateUsers())
                 return Forbid("شما اجازه ایجاد کاربر ندارید");
@@ -436,6 +438,7 @@ namespace Backend.Controllers
                 scopeLevelEnum, dto.ScopeProvinceId, dto.ScopeCityId);
             var user = new ApplicationUser
             {
+                Id = Guid.NewGuid(),
                 UserName = username,
                 Email = $"{username}@local",
                 FirstName = dto.FirstName,
@@ -647,6 +650,7 @@ namespace Backend.Controllers
 
                 var user = new ApplicationUser
                 {
+                    Id = Guid.NewGuid(),
                     UserName = username,
                     Email = $"{username}@local",
                     PhoneNumber = row.PhoneNumber,
@@ -728,6 +732,17 @@ namespace Backend.Controllers
                 !Enum.IsDefined(scopeLevelEnum))
                 return BadRequest(new { detail = "سطح دسترسی جغرافیایی معتبر نیست" });
 
+            if (user.Role == UserRole.SuperAdministrator &&
+                (!User.IsSuperAdministrator() ||
+                 roleEnum != UserRole.SuperAdministrator ||
+                 scopeLevelEnum != ScopeLevel.Mastery ||
+                 dto.ScopeProvinceId.HasValue ||
+                 dto.ScopeCityId.HasValue))
+                return Forbid("نقش و سطح دسترسی مدیر ارشد قابل تغییر نیست");
+
+            if ((scopeLevelEnum == ScopeLevel.Mastery) != (roleEnum == UserRole.SuperAdministrator))
+                return BadRequest(new { detail = "سطح سراسری فقط برای مدیر ارشد مجاز است" });
+
             // ALSO checked against the proposed NEW scope
             if (!CanManageTargetScope(dto.ScopeLevel, dto.ScopeProvinceId, dto.ScopeCityId, dto.Role))
                 return Forbid("شما اجازه انتقال این کاربر به این سطح دسترسی را ندارید");
@@ -771,6 +786,9 @@ namespace Backend.Controllers
             if (user.Role == UserRole.FederationRep)
                 return BadRequest(new { detail = "غیرفعال‌سازی کاربر با نقش نماینده فurasیون از طریق API فurasیون‌ها انجام می‌شود" });
 
+            if (user.Role == UserRole.SuperAdministrator)
+                return Forbid("غیرفعال‌سازی حساب مدیر ارشد مجاز نیست");
+
             // HumanResourceOfficer and SportsOfficer cannot deactivate users at all
             if (!CanDeactivateUsers())
                 return Forbid("شما اجازه غیرفعال‌سازی کاربران ندارید");
@@ -808,7 +826,7 @@ namespace Backend.Controllers
 
         // Federation position assignment intentionally stays Admin-only
         [HttpPost("{id}/federation-position")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "SuperAdministrator,Admin")]
         public async Task<IActionResult> AssignFederationPosition(Guid id, FederationPositionAssignDto dto)
         {
             var user = await _db.Users.FindAsync(id);
@@ -816,6 +834,9 @@ namespace Backend.Controllers
 
             var federation = await _db.Federations.FindAsync(dto.FederationId);
             if (federation == null) return BadRequest(new { detail = "فurasیون انتخاب‌شده معتبر نیست" });
+
+            if (federation.Level == FederationLevel.National)
+                return BadRequest(new { detail = "برای فدراسیون ملی سمت نمایندگی تعریف نمی‌شود" });
 
             if (!Enum.TryParse<FederationPositionType>(dto.Position, out var positionEnum) ||
                 !Enum.IsDefined(positionEnum))

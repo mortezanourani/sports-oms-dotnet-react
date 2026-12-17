@@ -29,17 +29,17 @@ namespace Backend.Controllers
             _federationPositionService = federationPositionService;
         }
 
-        // Users who can manage federations (Admin, Manager, SportsManager, SportsOfficer)
-        private static readonly string[] FederationManagerRoles = { "Admin", "Manager", "SportsManager", "SportsOfficer" };
+        // Users who can manage federations (SuperAdministrator, Admin, Manager, SportsManager, SportsOfficer)
+        private static readonly string[] FederationManagerRoles = { "SuperAdministrator", "Admin", "Manager", "SportsManager", "SportsOfficer" };
 
         // Users who can delete federations (excludes SportsOfficer)
-        private static readonly string[] FederationDeleterRoles = { "Admin", "Manager", "SportsManager" };
+        private static readonly string[] FederationDeleterRoles = { "SuperAdministrator", "Admin", "Manager", "SportsManager" };
 
         private bool HasFederationPermission() => FederationManagerRoles.Contains(User.Role());
 
         private bool HasDeletePermission() => FederationDeleterRoles.Contains(User.Role());
 
-        private const string FederationImportRoles = "Admin,Manager,SportsManager,SportsOfficer";
+        private const string FederationImportRoles = "SuperAdministrator,Admin,Manager,SportsManager,SportsOfficer";
         private const string FederationRepImportPassword = "P@ssw0rd";
 
         [HttpGet("import/template")]
@@ -370,12 +370,12 @@ namespace Backend.Controllers
 
             return level switch
             {
-                FederationLevel.National => User.ScopeLevel() == "Mastery",
+                FederationLevel.National => false,
                 FederationLevel.Provincial => provinceId.HasValue &&
-                    (User.ScopeLevel() == "Mastery" ||
+                    (User.IsSuperAdministrator() ||
                      User.ScopeLevel() == "Province" && User.ScopeProvinceId() == provinceId),
                 FederationLevel.City => cityId.HasValue && provinceId.HasValue &&
-                    (User.ScopeLevel() == "Mastery" ||
+                    (User.IsSuperAdministrator() ||
                      User.ScopeLevel() == "Province" && User.ScopeProvinceId() == provinceId ||
                      User.ScopeLevel() == "City" && User.ScopeCityId() == cityId),
                 _ => false
@@ -442,8 +442,7 @@ namespace Backend.Controllers
 
             var myScope = User.ScopeLevel();
             
-            // Mastery can manage everything
-            if (myScope == "Mastery") return true;
+            if (User.IsSuperAdministrator()) return true;
             
             // Province can manage Province and City scopes
             if (myScope == "Province")
@@ -466,7 +465,7 @@ namespace Backend.Controllers
         private bool CanManageMastery()
         {
             if (!HasFederationPermission()) return false;
-            return User.ScopeLevel() == "Mastery";
+            return User.IsSuperAdministrator();
         }
 
         // Can this user manage a Provincial federation for a given province?
@@ -479,8 +478,7 @@ namespace Backend.Controllers
             var myScope = User.ScopeLevel();
             var myProvinceId = User.ScopeProvinceId();
             
-            // Mastery can manage any province
-            if (myScope == "Mastery") return true;
+            if (User.IsSuperAdministrator()) return true;
             
             // Province can only manage their own province
             if (myScope == "Province") return myProvinceId == targetProvinceId;
@@ -501,8 +499,7 @@ namespace Backend.Controllers
             var myProvinceId = User.ScopeProvinceId();
             var myCityId = User.ScopeCityId();
             
-            // Mastery can manage any city
-            if (myScope == "Mastery") return true;
+            if (User.IsSuperAdministrator()) return true;
             
             // Province can manage all cities in their province
             if (myScope == "Province") return myProvinceId == targetProvinceId;
@@ -530,7 +527,8 @@ namespace Backend.Controllers
                 var myCityId = User.ScopeCityId();
                 query = query.Where(f => f.Level == FederationLevel.City && f.CityId == myCityId);
             }
-            // Mastery users can see everything (no filter needed)
+            if (myScopeLevel == "Mastery" && !User.IsSuperAdministrator())
+                query = query.Where(_ => false);
             
             return query;
         }
@@ -663,6 +661,10 @@ namespace Backend.Controllers
                 var myCityId = User.ScopeCityId();
                 if (f.Level != FederationLevel.City || f.CityId != myCityId)
                     return Forbid("شما اجازه مشاهده این فurasیون را ندارید");
+            }
+            else if (myScopeLevel == "Mastery" && !User.IsSuperAdministrator())
+            {
+                return Forbid("شما اجازه مشاهده این فurasیون را ندارید");
             }
 
             return Ok(new FederationOutDto(
@@ -1093,27 +1095,23 @@ namespace Backend.Controllers
             var myRole = User.Role();
             var myScopeLevel = User.ScopeLevel();
 
-            // Admin, Manager, SportsManager can manage FederationRep accounts
-            if (myRole is not ("Admin" or "Manager" or "SportsManager"))
+            // National-level federations do not have FederationRep assignments.
+            if (federation.Level == FederationLevel.National)
                 return false;
 
-            // Scope validation based on federation level
-            if (federation.Level == FederationLevel.National)
-            {
-                // Only Mastery can manage national federation reps
-                return myScopeLevel == "Mastery";
-            }
-            
+            if (myRole is not ("SuperAdministrator" or "Admin" or "Manager" or "SportsManager"))
+                return false;
+
             if (federation.Level == FederationLevel.Provincial)
             {
-                if (myScopeLevel == "Mastery") return true;
+                if (User.IsSuperAdministrator()) return true;
                 if (myScopeLevel == "Province") return User.ScopeProvinceId() == federation.ProvinceId;
                 return false;
             }
             
             if (federation.Level == FederationLevel.City)
             {
-                if (myScopeLevel == "Mastery") return true;
+                if (User.IsSuperAdministrator()) return true;
                 if (myScopeLevel == "Province") return User.ScopeProvinceId() == federation.ProvinceId;
                 if (myScopeLevel == "City") return User.ScopeCityId() == federation.CityId;
                 return false;

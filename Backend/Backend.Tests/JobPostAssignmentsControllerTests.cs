@@ -156,7 +156,7 @@ public class JobPostAssignmentsControllerTests
             FirstName = "کاربر",
             LastName = "یک",
             Role = UserRole.SportsOfficer,
-            ScopeLevel = ScopeLevel.Mastery
+            ScopeLevel = ScopeLevel.Province
         };
         var second = new ApplicationUser
         {
@@ -166,7 +166,7 @@ public class JobPostAssignmentsControllerTests
             FirstName = "کاربر",
             LastName = "دو",
             Role = UserRole.SportsOfficer,
-            ScopeLevel = ScopeLevel.Mastery
+            ScopeLevel = ScopeLevel.Province
         };
         context.AddRange(first, second);
         return (first, second);
@@ -245,7 +245,9 @@ public class JobPostAssignmentsControllerTests
     {
         var claims = new List<Claim>
         {
-            new(AuthClaimTypes.Role, nameof(UserRole.HumanResourceManager)),
+            new(AuthClaimTypes.Role, scopeLevel == "Mastery"
+                ? nameof(UserRole.SuperAdministrator)
+                : nameof(UserRole.HumanResourceManager)),
             new(AuthClaimTypes.ScopeLevel, scopeLevel),
             new(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())
         };

@@ -155,7 +155,7 @@ public class AthleteCountSummaryTests
     private static ClaimsPrincipal MasteryPrincipal() => new(
         new ClaimsIdentity(
         [
-            new Claim(AuthClaimTypes.Role, "Admin"),
+            new Claim(AuthClaimTypes.Role, "SuperAdministrator"),
             new Claim(AuthClaimTypes.ScopeLevel, "Mastery")
         ],
         authenticationType: "test"));

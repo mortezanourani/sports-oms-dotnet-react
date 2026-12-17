@@ -20,7 +20,7 @@ public class MsyGovFacilityImportControllerTests
     [Fact]
     public void ImportAndTemplate_AreRestrictedToMsyGovFacilityImportRoles()
     {
-        const string roles = "Admin,Manager,M88Manager,M88Officer";
+        const string roles = "SuperAdministrator,Admin,Manager,M88Manager,M88Officer";
         var importAuthorization = typeof(FacilitiesController)
             .GetMethod(nameof(FacilitiesController.ImportMsyGovFacilities))!
             .GetCustomAttribute<AuthorizeAttribute>();

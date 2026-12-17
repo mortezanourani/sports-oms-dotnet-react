@@ -20,7 +20,6 @@ import {
     AppstoreOutlined,
     MailOutlined,
     DashboardOutlined,
-    EnvironmentOutlined,
     LogoutOutlined,
     MenuFoldOutlined,
     MenuUnfoldOutlined,
@@ -73,7 +72,7 @@ const PLACEHOLDER_ITEM = (key, label) => ({
     key,
     label,
     disabled: true,
-    allowedRoles: ['Admin', 'Manager'],
+    allowedRoles: ['SuperAdministrator', 'Admin', 'Manager'],
 });
 
 function getDashboardSections(role, scopeLevel) {
@@ -251,13 +250,6 @@ export default function DashboardLayout() {
         const nextDarkMode = !darkMode;
         setDarkMode(nextDarkMode);
         localStorage.setItem('dashboard-theme', nextDarkMode ? 'dark' : 'light');
-    };
-
-    const quickLinksMenu = {
-        items: quickLinks.map((link) => ({
-            key: link.path,
-            label: <Link to={link.path}>{link.label}</Link>,
-        })),
     };
 
     const userMenu = {

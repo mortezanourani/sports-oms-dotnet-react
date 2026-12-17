@@ -30,5 +30,9 @@ namespace Backend.Extensions
 
         public static string? Role(this ClaimsPrincipal user) =>
             user.FindFirst(AuthClaimTypes.Role)?.Value;
+
+        public static bool IsSuperAdministrator(this ClaimsPrincipal user) =>
+            user.Role() == nameof(Backend.Models.UserRole.SuperAdministrator) &&
+            user.ScopeLevel() == nameof(Backend.Models.ScopeLevel.Mastery);
     }
 }

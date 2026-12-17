@@ -336,7 +336,7 @@ select {
     height: 42px;
     align-items: center;
     gap: 9px;
-    padding: 3px 8px;
+    padding: 3px 0px 3px 8px;
     border-radius: 22px;
     color: var(--phoenix-ink);
 }

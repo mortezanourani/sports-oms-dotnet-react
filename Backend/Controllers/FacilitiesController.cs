@@ -11,7 +11,7 @@ namespace Backend.Controllers
 {
     [ApiController]
     [Route("api/facilities")]
-    [Authorize(Roles = "Admin,Manager,M88Manager,M88Officer,M5Manager,M5Officer")]
+    [Authorize(Roles = "SuperAdministrator,Admin,Manager,M88Manager,M88Officer,M5Manager,M5Officer")]
     public class FacilitiesController : ControllerBase
     {
         private readonly ApplicationDbContext _db;
@@ -24,14 +24,14 @@ namespace Backend.Controllers
         }
 
         // Helper methods for permission checks
-        private bool IsAdminOrManager() => User.Role() is "Admin" or "Manager";
+        private bool IsAdminOrManager() => User.Role() is "SuperAdministrator" or "Admin" or "Manager";
         private bool IsM88Manager() => User.Role() == "M88Manager";
         private bool IsM88Officer() => User.Role() == "M88Officer";
         private bool IsM5Manager() => User.Role() == "M5Manager";
         private bool IsM5Officer() => User.Role() == "M5Officer";
 
-        private const string PrivateFacilityImportRoles = "Admin,Manager,M5Manager,M5Officer";
-        private const string MsyGovFacilityImportRoles = "Admin,Manager,M88Manager,M88Officer";
+        private const string PrivateFacilityImportRoles = "SuperAdministrator,Admin,Manager,M5Manager,M5Officer";
+        private const string MsyGovFacilityImportRoles = "SuperAdministrator,Admin,Manager,M88Manager,M88Officer";
 
         private bool HasFacilityDeletePermission() => IsAdminOrManager() || IsM5Manager() || IsM88Manager();
         private bool HasContractDeletePermission() => IsAdminOrManager() || IsM88Manager();
@@ -43,7 +43,7 @@ namespace Backend.Controllers
 
             var myScope = User.ScopeLevel();
 
-            if (myScope == "Mastery") return true;
+            if (User.IsSuperAdministrator()) return true;
             if (myScope == "Province")
             {
                 return targetScopeLevel == "Province" || targetScopeLevel == "City";
@@ -60,7 +60,7 @@ namespace Backend.Controllers
         {
             var scopeLevel = User.ScopeLevel();
 
-            if (scopeLevel == "Mastery") return true;
+            if (User.IsSuperAdministrator()) return true;
             if (scopeLevel == "Province")
                 return facility.City.ProvinceId == User.ScopeProvinceId();
             if (scopeLevel == "City")
@@ -72,7 +72,7 @@ namespace Backend.Controllers
         private bool HasFacilityPermission()
         {
             var role = User.Role();
-            return role is "Admin" or "Manager" or "M88Manager" or "M88Officer" or "M5Manager" or "M5Officer";
+            return role is "SuperAdministrator" or "Admin" or "Manager" or "M88Manager" or "M88Officer" or "M5Manager" or "M5Officer";
         }
 
         // Check if user can access a specific facility based on role and type
@@ -80,7 +80,7 @@ namespace Backend.Controllers
         {
             var role = User.Role();
 
-            if (role is "Admin" or "Manager")
+            if (role is "SuperAdministrator" or "Admin" or "Manager")
                 return IsWithinCurrentScope(facility);
 
             if (role is "M5Manager" or "M5Officer")
@@ -98,7 +98,7 @@ namespace Backend.Controllers
         {
             var role = User.Role();
 
-            if (role == "Admin" || role == "Manager")
+            if (role is "SuperAdministrator" or "Admin" or "Manager")
             {
                 return true; // Full access
             }
@@ -115,7 +115,7 @@ namespace Backend.Controllers
         private bool CanImportFacilityAtScope(Guid provinceId, Guid cityId)
         {
             var scopeLevel = User.ScopeLevel();
-            if (scopeLevel == "Mastery")
+            if (User.IsSuperAdministrator())
                 return true;
             if (scopeLevel == "Province")
                 return User.ScopeProvinceId() == provinceId;
@@ -139,7 +139,7 @@ namespace Backend.Controllers
         [RequestSizeLimit(10_000_000)]
         public async Task<IActionResult> ImportPrivateFacilities([FromForm] IFormFile? file)
         {
-            if (User.Role() is not ("Admin" or "Manager" or "M5Manager" or "M5Officer"))
+            if (User.Role() is not ("SuperAdministrator" or "Admin" or "Manager" or "M5Manager" or "M5Officer"))
                 return Forbid("شما اجازه وارد کردن اماکن خصوصی را ندارید");
             if (file == null || file.Length == 0)
                 return BadRequest(new { detail = "لطفا فایل اکسل را انتخاب کنید" });
@@ -334,7 +334,7 @@ namespace Backend.Controllers
         [RequestSizeLimit(10_000_000)]
         public async Task<IActionResult> ImportMsyGovFacilities([FromForm] IFormFile? file)
         {
-            if (User.Role() is not ("Admin" or "Manager" or "M88Manager" or "M88Officer"))
+            if (User.Role() is not ("SuperAdministrator" or "Admin" or "Manager" or "M88Manager" or "M88Officer"))
                 return Forbid("شما اجازه وارد کردن اماکن MSY و دولتی را ندارید");
             if (file == null || file.Length == 0)
                 return BadRequest(new { detail = "لطفا فایل اکسل را انتخاب کنید" });
@@ -537,7 +537,7 @@ namespace Backend.Controllers
         {
             var role = User.Role();
 
-            if (role is "Admin" or "Manager")
+            if (role is "SuperAdministrator" or "Admin" or "Manager")
                 return CanAccessFacility(facility);
 
             if (role == "M88Manager" || role == "M88Officer")
@@ -551,7 +551,7 @@ namespace Backend.Controllers
         {
             var role = User.Role();
 
-            if (role is "Admin" or "Manager")
+            if (role is "SuperAdministrator" or "Admin" or "Manager")
                 return CanAccessFacility(facility);
 
             if (role == "M5Manager" || role == "M5Officer")

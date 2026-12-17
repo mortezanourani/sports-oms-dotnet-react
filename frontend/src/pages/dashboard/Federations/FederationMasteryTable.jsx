@@ -1,17 +1,15 @@
 import { useState } from 'react';
 import { Table, Button, Popconfirm, message, Space, Tag, Form, Modal, Input, Select } from 'antd';
-import { DeleteOutlined, HistoryOutlined, EditOutlined } from '@ant-design/icons';
+import { DeleteOutlined, EditOutlined } from '@ant-design/icons';
 import { useFederations, useDeleteFederation, useUpdateFederation } from '../../../hooks/useFederations';
 import { useAuth } from '../../../hooks/useAuth';
 import { canManageMastery } from '../../../utils/federationPermissions';
 import { FEDERATION_CATEGORY_LABELS } from '../../../constants/labels';
-import PositionsModal from './PositionsModal';
 
 export default function FederationMasteryTable() {
     const auth = useAuth();
     const { data: federations, isLoading } = useFederations({ level: 'National' });
     const deleteMutation = useDeleteFederation();
-    const [positionsFederation, setPositionsFederation] = useState(null);
     const [editingFederation, setEditingFederation] = useState(null);
     const [editForm] = Form.useForm();
     const updateMutation = useUpdateFederation();
@@ -50,7 +48,6 @@ export default function FederationMasteryTable() {
                     {canManageMastery(auth) && (
                         <Button icon={<EditOutlined />} size="small" onClick={() => openEdit(record)} />
                     )}
-                    <Button icon={<HistoryOutlined />} size="small" onClick={() => setPositionsFederation(record)}>سوابق</Button>
                     {canManageMastery(auth) && (
                         <Popconfirm title="حذف این فدراسیون؟ (شامل تمام زیرمجموعه‌های استانی و شهری آن)" onConfirm={() => handleDelete(record.id)} okText="بله" cancelText="خیر">
                             <Button icon={<DeleteOutlined />} size="small" danger />
@@ -88,7 +85,6 @@ export default function FederationMasteryTable() {
                     </Form.Item>
                 </Form>
             </Modal>
-            <PositionsModal federation={positionsFederation} open={!!positionsFederation} onClose={() => setPositionsFederation(null)} />
         </div>
     );
 }

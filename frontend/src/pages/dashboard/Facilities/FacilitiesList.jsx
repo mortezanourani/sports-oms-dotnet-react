@@ -26,9 +26,9 @@ export default function FacilitiesList({ facilityTypes, title }) {
     const privateImportMutation = useImportPrivateFacilities();
     const msyGovImportMutation = useImportMsyGovFacilities();
     const canImportPrivate = facilityTypes.includes('Private') &&
-        ['Admin', 'Manager', 'M5Manager', 'M5Officer'].includes(role);
+        ['SuperAdministrator', 'Admin', 'Manager', 'M5Manager', 'M5Officer'].includes(role);
     const canImportMsyGov = facilityTypes.some((type) => ['Msy', 'Gov'].includes(type)) &&
-        ['Admin', 'Manager', 'M88Manager', 'M88Officer'].includes(role);
+        ['SuperAdministrator', 'Admin', 'Manager', 'M88Manager', 'M88Officer'].includes(role);
     const isImportPending = privateImportMutation.isPending || msyGovImportMutation.isPending;
     const hasSeparateMsyGovLists = facilityTypes.includes('Msy') && facilityTypes.includes('Gov');
 
@@ -98,7 +98,7 @@ export default function FacilitiesList({ facilityTypes, title }) {
         <Space wrap>
             {geo.auth.scopeLevel !== 'City' && (
                 <>
-                    {geo.auth.scopeLevel === 'Mastery' && (
+                    {geo.showMastery && (
                         <Select
                             placeholder="فیلتر بر اساس استان"
                             allowClear

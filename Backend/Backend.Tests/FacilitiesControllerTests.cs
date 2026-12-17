@@ -22,7 +22,7 @@ public class FacilitiesControllerTests
         var authorize = typeof(FacilitiesController).GetCustomAttribute<AuthorizeAttribute>();
 
         Assert.NotNull(authorize);
-        Assert.Equal("Admin,Manager,M88Manager,M88Officer,M5Manager,M5Officer", authorize.Roles);
+        Assert.Equal("SuperAdministrator,Admin,Manager,M88Manager,M88Officer,M5Manager,M5Officer", authorize.Roles);
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public class FacilitiesControllerTests
     {
         await using var context = CreateContext();
         await AddFacilityDataAsync(context);
-        var controller = CreateController(context, Principal("Admin", "Mastery"));
+        var controller = CreateController(context, Principal("SuperAdministrator", "Mastery"));
 
         var items = await ListItems(controller, facilityTypes: "Msy,Gov");
 

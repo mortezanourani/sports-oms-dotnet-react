@@ -28,6 +28,8 @@
 
   <ItemGroup>
     <Compile Remove="Backend.Tests/**/*.cs" />
+    <Content Remove="Backend.Tests/**/*" />
+    <None Remove="Backend.Tests/**/*" />
   </ItemGroup>
 
 </Project>

@@ -85,7 +85,7 @@ public static class UserImportWorkbook
         var rows = new[]
         {
             ("ستون", "مقادیر مجاز"),
-            ("سطح دسترسی", "وزارت، اداره کل، شهرستان"),
+            ("سطح دسترسی", "اداره کل، شهرستان"),
             ("سمت", string.Join("، ", RoleLabels.Values)),
             ("جنسیت", "مرد یا زن؛ اختیاری"),
             ("استان", "نام استان ثبت‌شده؛ برای سطح دسترسی اداره کل و شهرستان الزامی است"),
@@ -173,11 +173,6 @@ public static class UserImportWorkbook
             return false;
 
         var normalized = value.Trim();
-        if (normalized is "وزارت")
-        {
-            scope = ScopeLevel.Mastery;
-            return true;
-        }
         if (normalized is "اداره کل")
         {
             scope = ScopeLevel.Province;
@@ -190,6 +185,7 @@ public static class UserImportWorkbook
         }
 
         return Enum.TryParse(normalized, true, out scope) &&
+               scope != ScopeLevel.Mastery &&
                Enum.IsDefined(scope) &&
                Enum.GetNames<ScopeLevel>().Contains(normalized, StringComparer.OrdinalIgnoreCase);
     }

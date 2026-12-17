@@ -14,7 +14,7 @@ namespace Backend.Controllers
 {
     [ApiController]
     [Route("api/org-units")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "SuperAdministrator,Admin")]
     public class OrgUnitsController : ControllerBase
     {
         private readonly ApplicationDbContext _db;
@@ -367,7 +367,7 @@ namespace Backend.Controllers
         private bool CanAccessProvince(Guid provinceId) =>
             User.ScopeLevel() switch
             {
-                "Mastery" => true,
+                "Mastery" => User.IsSuperAdministrator(),
                 "Province" or "City" => User.ScopeProvinceId() == provinceId,
                 _ => false
             };
@@ -375,7 +375,7 @@ namespace Backend.Controllers
         private bool CanAccessCity(Guid cityId, Guid provinceId) =>
             User.ScopeLevel() switch
             {
-                "Mastery" => true,
+                "Mastery" => User.IsSuperAdministrator(),
                 "Province" => User.ScopeProvinceId() == provinceId,
                 "City" => User.ScopeProvinceId() == provinceId && User.ScopeCityId() == cityId,
                 _ => false
