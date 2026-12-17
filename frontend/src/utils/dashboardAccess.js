@@ -1,4 +1,5 @@
 const ROLE_MENU = {
+    SuperAdministrator: ['privateFacilities', 'msyGovFacilities', 'champions', 'federations', 'athletes', 'locations', 'jobPosts', 'jobPostTypes', 'orgUnits', 'users', 'messages'],
     Admin: ['privateFacilities', 'msyGovFacilities', 'champions', 'federations', 'athletes', 'locations', 'jobPosts', 'jobPostTypes', 'orgUnits', 'users', 'messages'],
     Manager: ['privateFacilities', 'msyGovFacilities', 'champions', 'federations', 'athletes', 'users', 'messages'],
     HumanResourceManager: ['users', 'messages'],
@@ -28,9 +29,9 @@ export const DASHBOARD_PRIMARY_SECTIONS = {
 };
 
 const PRIMARY_SECTION_ACCESS = {
-    management: { roles: ['Admin', 'Manager'] },
+    management: { roles: ['SuperAdministrator', 'Admin', 'Manager'] },
     resources: {
-        roles: ['Admin', 'Manager'],
+        roles: ['SuperAdministrator', 'Admin', 'Manager'],
         permissions: ['users', 'msyGovFacilities'],
     },
     sports: {

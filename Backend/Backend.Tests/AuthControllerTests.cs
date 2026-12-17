@@ -24,7 +24,7 @@ public class AuthControllerTests
         var user = new ApplicationUser
         {
             UserName = $"invalid-refresh-{Guid.NewGuid():N}",
-            Role = UserRole.Admin,
+            Role = UserRole.SuperAdministrator,
             ScopeLevel = ScopeLevel.Mastery
         };
         Assert.True((await fixture.UserManager.CreateAsync(user, "P@ssw0rd")).Succeeded);
@@ -54,7 +54,7 @@ public class AuthControllerTests
         var user = new ApplicationUser
         {
             UserName = "refresh-user",
-            Role = UserRole.Admin,
+            Role = UserRole.SuperAdministrator,
             ScopeLevel = ScopeLevel.Mastery
         };
         Assert.True((await fixture.UserManager.CreateAsync(user, "P@ssw0rd")).Succeeded);
@@ -98,7 +98,7 @@ public class AuthControllerTests
         var user = new ApplicationUser
         {
             UserName = "login-user",
-            Role = UserRole.Admin,
+            Role = UserRole.SuperAdministrator,
             ScopeLevel = ScopeLevel.Mastery
         };
         Assert.True((await fixture.UserManager.CreateAsync(user, "P@ssw0rd")).Succeeded);
@@ -116,7 +116,7 @@ public class AuthControllerTests
         var user = new ApplicationUser
         {
             UserName = "login-user",
-            Role = UserRole.Admin,
+            Role = UserRole.SuperAdministrator,
             ScopeLevel = ScopeLevel.Mastery
         };
         Assert.True((await fixture.UserManager.CreateAsync(user, "P@ssw0rd")).Succeeded);

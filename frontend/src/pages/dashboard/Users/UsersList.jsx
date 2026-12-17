@@ -16,7 +16,7 @@ export default function UsersList() {
   const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
-  const canManage = ['Admin', 'Manager', 'HumanResourceManager', 'HumanResourceOfficer'].includes(myRole);
+  const canManage = ['SuperAdministrator', 'Admin', 'Manager', 'HumanResourceManager', 'HumanResourceOfficer'].includes(myRole);
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [fileList, setFileList] = useState([]);
   const [selectedFile, setSelectedFile] = useState(null);
@@ -74,7 +74,7 @@ export default function UsersList() {
 
   const items = [
     geo.showMastery && {
-      key: 'mastery', label: 'وزارت',
+      key: 'mastery', label: 'سراسری',
       children: (
         <>
           <div style={{ marginBottom: 16 }}>{renderSearchInput()}</div>

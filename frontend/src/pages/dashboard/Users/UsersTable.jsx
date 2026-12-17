@@ -10,9 +10,9 @@ import {
 import { useProvinces, useCities } from '../../../hooks/useLocations';
 import { useAuth } from '../../../hooks/useAuth';
 import { ROLE_LABELS, SCOPE_LEVEL_LABELS } from '../../../constants/labels';
-import {useGeoSections} from "../../../hooks/useGeoSections.js";
 
 const ROLE_PRIORITY = {
+  SuperAdministrator: 5,
   Admin: 4,
   Manager: 3,
   HumanResourceManager: 2,
@@ -34,14 +34,12 @@ const historyDateFormatter = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
 export default function UsersList({ 
   filters,
   page,
-  onPageChange,
-  renderActions
+  onPageChange
 }) {
-  const geo = useGeoSections();
-
   const { role: myRole, scopeLevel: myScopeLevel } = useAuth();
-  const isAdmin = ['Admin'].includes(myRole);
-  const canManage = ['Admin', 'Manager', 'HumanResourceManager', 'HumanResourceOfficer'].includes(myRole);
+  const isSuperAdministrator = myRole === 'SuperAdministrator';
+  const isAdmin = isSuperAdministrator || myRole === 'Admin';
+  const canManage = ['SuperAdministrator', 'Admin', 'Manager', 'HumanResourceManager', 'HumanResourceOfficer'].includes(myRole);
   // Manager can view this page (matches the backend's [Authorize(Roles =
   // "Admin,Manager")] on List/Get), but every write action is Admin-only
   // per the role table ("Manager ... can't create users and can't assign
@@ -55,7 +53,7 @@ export default function UsersList({
   const [editingId, setEditingId] = useState(null);
   const [form] = Form.useForm();
   const [passwordForm] = Form.useForm();
-  const scopeLevel = Form.useWatch('scopeLevel', form) || 'Mastery';
+  const scopeLevel = Form.useWatch('scopeLevel', form) || 'Province';
   const selectedProvinceId = Form.useWatch('scopeProvinceId', form);
 
   const { data, isLoading } = useUsers({
@@ -78,6 +76,7 @@ export default function UsersList({
   const resetPasswordMutation = useResetUserPassword();
 
   const isEdit = Boolean(editingId);
+  const isEditingSuperAdministrator = isEdit && editingUser?.role === 'SuperAdministrator';
 
   useEffect(() => {
     if (editingId && editingUser) {
@@ -238,14 +237,21 @@ export default function UsersList({
             </Form.Item>
           </Space>
           <Form.Item name="role" label="نقش" rules={[{ required: true }]}>
-            <Select options={Object.entries(ROLE_LABELS)
-                .filter(([value]) => value !== 'FederationRep' && (isAdmin || value !== 'Admin'))
-                .map(([value, label]) => ({ value, label }))} />
+            <Select
+              disabled={isEditingSuperAdministrator}
+              options={Object.entries(ROLE_LABELS)
+                .filter(([value]) =>
+                  value !== 'FederationRep' &&
+                  (value !== 'SuperAdministrator' || isEditingSuperAdministrator) &&
+                  (isAdmin || value !== 'Admin'))
+                .map(([value, label]) => ({ value, label }))}
+            />
           </Form.Item>
           <Form.Item name="scopeLevel" label="سطح دسترسی جغرافیایی" rules={[{ required: true }]}>
             <Select
+              disabled={isEditingSuperAdministrator}
               options={Object.entries(SCOPE_LEVEL_LABELS)
-                  .filter(([value]) => geo.provinceLocked ? value !== 'Mastery' : true)
+                  .filter(([value]) => value !== 'Mastery' || isEditingSuperAdministrator)
                   .map(([value, label]) => ({ value, label }))}
               onChange={() => {
                 form.setFieldValue('scopeProvinceId', undefined);

@@ -7,7 +7,8 @@ export function useGeoSections() {
     const { data: allProvinces } = useProvinces();
     const [masteryProvinceId, setMasteryProvinceId] = useState(null);
     const [unscopedCityId, setUnscopedCityId] = useState(null);
-    const selectedProvinceId = auth.scopeLevel === 'Mastery'
+    const showMastery = auth.role === 'SuperAdministrator' && auth.scopeLevel === 'Mastery';
+    const selectedProvinceId = showMastery
         ? masteryProvinceId
         : auth.scopeProvinceId;
     const selectedCityId = auth.scopeLevel === 'City'
@@ -19,10 +20,9 @@ export function useGeoSections() {
     // exists for Mastery (free choice) and Province (locked to their own).
     // City section always exists, in every scope, just with progressively
     // more restricted — or entirely absent — selectors.
-    const showMastery = auth.scopeLevel === 'Mastery';
-    const showProvinceSection = auth.scopeLevel === 'Mastery' || auth.scopeLevel === 'Province';
+    const showProvinceSection = showMastery || auth.scopeLevel === 'Province';
 
-    const provinceOptions = auth.scopeLevel === 'Mastery'
+    const provinceOptions = showMastery
         ? allProvinces
         : allProvinces?.filter((p) => p.id === auth.scopeProvinceId);
 
@@ -36,7 +36,7 @@ export function useGeoSections() {
         showProvinceSection,
         // Province selector is only interactive for Mastery-scope users —
         // Province/City-scoped users see it locked (or hidden) to their own region.
-        provinceLocked: auth.scopeLevel !== 'Mastery',
+        provinceLocked: !showMastery,
         cityLocked: auth.scopeLevel === 'City',
         selectedProvinceId,
         setSelectedProvinceId: setMasteryProvinceId,

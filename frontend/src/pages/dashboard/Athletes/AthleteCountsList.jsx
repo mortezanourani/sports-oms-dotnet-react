@@ -13,8 +13,8 @@ const { Title } = Typography;
 export default function AthleteCountsList() {
   const geo = useGeoSections();
   const { role } = useAuth();
-  const canManageCounts = ['Admin', 'Manager', 'InsuranceOfficer'].includes(role);
-  const canImport = ['Admin', 'Manager', 'InsuranceOfficer'].includes(role);
+  const canManageCounts = ['SuperAdministrator', 'Admin', 'Manager', 'InsuranceOfficer'].includes(role);
+  const canImport = ['SuperAdministrator', 'Admin', 'Manager', 'InsuranceOfficer'].includes(role);
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [fileList, setFileList] = useState([]);
   const [selectedFile, setSelectedFile] = useState(null);

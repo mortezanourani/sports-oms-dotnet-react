@@ -219,7 +219,7 @@ public class OrgUnitsControllerTests
     {
         var claims = new List<Claim>
         {
-            new(AuthClaimTypes.Role, "Admin"),
+            new(AuthClaimTypes.Role, scopeLevel == "Mastery" ? "SuperAdministrator" : "Admin"),
             new(AuthClaimTypes.ScopeLevel, scopeLevel)
         };
         if (provinceId.HasValue)

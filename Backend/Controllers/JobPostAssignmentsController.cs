@@ -14,7 +14,7 @@ namespace Backend.Controllers;
 
 [ApiController]
 [Route("api/job-posts/assignments")]
-[Authorize(Roles = "Admin,Manager,HumanResourceManager,HumanResourceOfficer")]
+[Authorize(Roles = "SuperAdministrator,Admin,Manager,HumanResourceManager,HumanResourceOfficer")]
 public sealed class JobPostAssignmentsController : ControllerBase
 {
     private readonly ApplicationDbContext _db;
@@ -284,7 +284,7 @@ public sealed class JobPostAssignmentsController : ControllerBase
         var cityId = User.ScopeCityId();
         query = User.ScopeLevel() switch
         {
-            "Mastery" => query,
+            "Mastery" when User.IsSuperAdministrator() => query,
             "Province" => query
                 .Where(assignment => assignment.User.ScopeProvinceId == provinceId)
                 .Where(assignment => assignment.JobPost.OrgUnit.ProvinceId == provinceId),
@@ -314,7 +314,7 @@ public sealed class JobPostAssignmentsController : ControllerBase
         var cityId = User.ScopeCityId();
         return User.ScopeLevel() switch
         {
-            "Mastery" => query,
+            "Mastery" when User.IsSuperAdministrator() => query,
             "Province" => query.Where(post => post.OrgUnit.ProvinceId == provinceId),
             "City" => query.Where(post => post.OrgUnit.CityId == cityId),
             _ => query.Where(_ => false)
@@ -324,7 +324,7 @@ public sealed class JobPostAssignmentsController : ControllerBase
     private bool CanManageJobPost(Guid provinceId, Guid? cityId) =>
         User.ScopeLevel() switch
         {
-            "Mastery" => true,
+            "Mastery" => User.IsSuperAdministrator(),
             "Province" => User.ScopeProvinceId() == provinceId,
             "City" => User.ScopeCityId() == cityId,
             _ => false
@@ -353,7 +353,7 @@ public sealed class JobPostAssignmentsController : ControllerBase
     private bool IsTargetWithinScope(ApplicationUser target) =>
         User.ScopeLevel() switch
         {
-            "Mastery" => true,
+            "Mastery" => User.IsSuperAdministrator(),
             "Province" => target.ScopeProvinceId == User.ScopeProvinceId(),
             "City" => target.ScopeCityId == User.ScopeCityId(),
             _ => false

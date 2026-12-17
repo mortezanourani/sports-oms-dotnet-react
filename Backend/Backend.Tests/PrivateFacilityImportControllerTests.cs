@@ -35,7 +35,7 @@ public class PrivateFacilityImportControllerTests
     [Fact]
     public void ImportAndTemplate_AreRestrictedToPrivateFacilityImportRoles()
     {
-        var roles = "Admin,Manager,M5Manager,M5Officer";
+        var roles = "SuperAdministrator,Admin,Manager,M5Manager,M5Officer";
         var importAuthorization = typeof(FacilitiesController)
             .GetMethod(nameof(FacilitiesController.ImportPrivateFacilities))!
             .GetCustomAttribute<AuthorizeAttribute>();

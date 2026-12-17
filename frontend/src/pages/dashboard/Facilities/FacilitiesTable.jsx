@@ -32,9 +32,9 @@ export default function FacilitiesTable({
     const selectedProvinceId = Form.useWatch('provinceId', form);
     const defaultFacilityType = creationFacilityTypes.length === 1 ? creationFacilityTypes[0] : undefined;
     const selectedFacilityType = defaultFacilityType || facilityType;
-    const canDeleteFacility = ['Admin', 'Manager', 'M5Manager', 'M88Manager'].includes(role);
-    const canViewContracts = ['Admin', 'Manager', 'M88Manager', 'M88Officer'].includes(role);
-    const canViewLicenses = ['Admin', 'Manager', 'M5Manager', 'M5Officer'].includes(role);
+    const canDeleteFacility = ['SuperAdministrator', 'Admin', 'Manager', 'M5Manager', 'M88Manager'].includes(role);
+    const canViewContracts = ['SuperAdministrator', 'Admin', 'Manager', 'M88Manager', 'M88Officer'].includes(role);
+    const canViewLicenses = ['SuperAdministrator', 'Admin', 'Manager', 'M5Manager', 'M5Officer'].includes(role);
 
     const { data, isLoading } = useFacilities({
         page,

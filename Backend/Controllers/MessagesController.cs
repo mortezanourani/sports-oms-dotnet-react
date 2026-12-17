@@ -323,7 +323,7 @@ namespace Backend.Controllers
 
             if (sender.Role != UserRole.FederationRep)
             {
-                if (sender.Role is not (UserRole.Admin or UserRole.Manager or UserRole.SportsManager))
+                if (sender.Role is not (UserRole.SuperAdministrator or UserRole.Admin or UserRole.Manager or UserRole.SportsManager))
                     return [];
 
                 var positions = await _db.FederationPositions
@@ -425,7 +425,8 @@ namespace Backend.Controllers
             var users = await _db.Users
                 .Where(user =>
                     user.Id != sender.Id &&
-                    (user.Role == UserRole.Admin ||
+                    (user.Role == UserRole.SuperAdministrator ||
+                     user.Role == UserRole.Admin ||
                      user.Role == UserRole.Manager ||
                      user.Role == UserRole.SportsManager))
                 .ToListAsync();
@@ -541,11 +542,11 @@ namespace Backend.Controllers
             if (sender.Role == UserRole.FederationRep)
                 return false;
 
-            var isManagerOrAdmin = sender.Role is UserRole.Manager or UserRole.Admin;
+            var isManagerOrAdmin = sender.Role is UserRole.SuperAdministrator or UserRole.Manager or UserRole.Admin;
             var isOfficer = sender.Role is UserRole.SportsOfficer or UserRole.M5Officer or
                 UserRole.M88Officer or UserRole.HumanResourceOfficer;
             var isOfficerRecipientExclusion =
-                recipient.Role == UserRole.Admin || IsManagerRole(recipient.Role);
+                recipient.Role is UserRole.SuperAdministrator or UserRole.Admin || IsManagerRole(recipient.Role);
             var sameOrDescendantScope = IsSameGeographicScope(recipient, sender) ||
                                         IsGeographicDescendantScope(recipient, sender);
 
@@ -559,7 +560,7 @@ namespace Backend.Controllers
                 return false;
 
             if (isManagerOrAdmin)
-                return recipient.Role is UserRole.Manager or UserRole.Admin;
+                return recipient.Role is UserRole.SuperAdministrator or UserRole.Manager or UserRole.Admin;
 
             return recipient.Role == sender.Role &&
                    sender.Role is UserRole.SportsManager or UserRole.M5Manager or
@@ -575,7 +576,8 @@ namespace Backend.Controllers
             recipient.ScopeLevel == sender.ScopeLevel &&
             sender.ScopeLevel switch
             {
-                ScopeLevel.Mastery => true,
+                ScopeLevel.Mastery => sender.Role == UserRole.SuperAdministrator &&
+                                      recipient.Role == UserRole.SuperAdministrator,
                 ScopeLevel.Province => sender.ScopeProvinceId.HasValue &&
                                        recipient.ScopeProvinceId == sender.ScopeProvinceId,
                 ScopeLevel.City => sender.ScopeCityId.HasValue &&
@@ -590,8 +592,10 @@ namespace Backend.Controllers
             recipient.ScopeProvinceId == sender.ScopeProvinceId;
 
         private static bool IsAdjacentGeographicScope(ApplicationUser recipient, ApplicationUser sender) =>
-            (sender.ScopeLevel == ScopeLevel.Mastery && recipient.ScopeLevel == ScopeLevel.Province) ||
-            (sender.ScopeLevel == ScopeLevel.Province && recipient.ScopeLevel == ScopeLevel.Mastery) ||
+            (sender.Role == UserRole.SuperAdministrator &&
+             sender.ScopeLevel == ScopeLevel.Mastery && recipient.ScopeLevel == ScopeLevel.Province) ||
+            (recipient.Role == UserRole.SuperAdministrator &&
+             sender.ScopeLevel == ScopeLevel.Province && recipient.ScopeLevel == ScopeLevel.Mastery) ||
             (sender.ScopeLevel == ScopeLevel.Province &&
              recipient.ScopeLevel == ScopeLevel.City &&
              sender.ScopeProvinceId.HasValue &&
@@ -605,7 +609,7 @@ namespace Backend.Controllers
             Federation federation, ApplicationUser sender) =>
             sender.ScopeLevel switch
             {
-                ScopeLevel.Mastery => true,
+                ScopeLevel.Mastery => sender.Role == UserRole.SuperAdministrator,
                 ScopeLevel.Province => sender.ScopeProvinceId.HasValue &&
                     (federation.Level == FederationLevel.Provincial &&
                      federation.ProvinceId == sender.ScopeProvinceId ||

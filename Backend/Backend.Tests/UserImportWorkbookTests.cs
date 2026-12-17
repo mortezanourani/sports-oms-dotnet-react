@@ -42,7 +42,7 @@ public class UserImportWorkbookTests
             worksheet.Cell(3, 1).Value = " user-1 ";
             worksheet.Cell(3, 2).Value = "First";
             worksheet.Cell(3, 3).Value = "Last";
-            worksheet.Cell(3, 4).Value = "Mastery";
+            worksheet.Cell(3, 4).Value = "Province";
             worksheet.Cell(3, 5).Value = "Admin";
             worksheet.Cell(3, 8).Value = "Father";
             worksheet.Cell(3, 9).Value = "Male";
@@ -57,7 +57,7 @@ public class UserImportWorkbookTests
         Assert.Equal("user-1", row.Username);
         Assert.Equal("First", row.FirstName);
         Assert.Equal("Last", row.LastName);
-        Assert.Equal("Mastery", row.Scope);
+        Assert.Equal("Province", row.Scope);
         Assert.Equal("Admin", row.Role);
         Assert.Null(row.ProvinceName);
         Assert.Null(row.CityName);
@@ -111,8 +111,8 @@ public class UserImportWorkbookTests
     [Fact]
     public void ParsesPersianAndEnumValuesForAllScopeAndGenderChoices()
     {
-        Assert.True(UserImportWorkbook.TryParseScope("وزارت", out var mastery));
-        Assert.Equal(Backend.Models.ScopeLevel.Mastery, mastery);
+        Assert.False(UserImportWorkbook.TryParseScope("وزارت", out _));
+        Assert.False(UserImportWorkbook.TryParseScope("Mastery", out _));
         Assert.True(UserImportWorkbook.TryParseScope("شهرستان", out var city));
         Assert.Equal(Backend.Models.ScopeLevel.City, city);
         Assert.True(UserImportWorkbook.TryParseScope("Province", out var province));
@@ -129,6 +129,10 @@ public class UserImportWorkbookTests
     [Fact]
     public void ImportRoleAuthorizationFollowsUploaderRoleRules()
     {
+        Assert.True(UserImportAuthorization.CanAssignRole(
+            Backend.Models.UserRole.SuperAdministrator, Backend.Models.UserRole.Admin));
+        Assert.False(UserImportAuthorization.CanAssignRole(
+            Backend.Models.UserRole.SuperAdministrator, Backend.Models.UserRole.SuperAdministrator));
         Assert.False(UserImportAuthorization.CanAssignRole(
             Backend.Models.UserRole.Manager, Backend.Models.UserRole.Admin));
         Assert.False(UserImportAuthorization.CanAssignRole(

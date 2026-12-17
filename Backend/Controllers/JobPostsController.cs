@@ -46,7 +46,7 @@ namespace Backend.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "SuperAdministrator,Admin")]
         public async Task<IActionResult> Create(JobPostUpsertDto dto)
         {
             if (!TryParseJobPost(
@@ -81,7 +81,7 @@ namespace Backend.Controllers
         }
 
         [HttpPut("{id:guid}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "SuperAdministrator,Admin")]
         public async Task<IActionResult> Update(Guid id, JobPostUpsertDto dto)
         {
             var post = await _db.JobPosts.FindAsync(id);
@@ -116,7 +116,7 @@ namespace Backend.Controllers
         }
 
         [HttpGet("import/template")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "SuperAdministrator,Admin")]
         public IActionResult DownloadImportTemplate() =>
             File(
                 JobPostImportWorkbook.CreateTemplate(),
@@ -124,7 +124,7 @@ namespace Backend.Controllers
                 "job-posts-import-template.xlsx");
 
         [HttpPost("import")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "SuperAdministrator,Admin")]
         [RequestSizeLimit(10_000_000)]
         public async Task<IActionResult> Import([FromForm] IFormFile? file)
         {

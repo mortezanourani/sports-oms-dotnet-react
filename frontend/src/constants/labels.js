@@ -38,6 +38,7 @@ export const PERSIAN_MONTHS = [
 ];
 
 export const ROLE_LABELS = {
+  SuperAdministrator: 'مدیر ارشد',
   Admin: 'مدیر سامانه',
   Manager: 'مدیر',
   HumanResourceManager: 'مسئول امور اداری',
@@ -54,7 +55,7 @@ export const ROLE_LABELS = {
 };
 
 export const SCOPE_LEVEL_LABELS = {
-  Mastery: 'وزارت',
+  Mastery: 'سراسری',
   Province: 'اداره کل',
   City: 'شهرستان'
 };

@@ -17,7 +17,7 @@ namespace Backend.Controllers
     {
         private readonly ApplicationDbContext _db;
         private readonly ScopeService _scope;
-        private const string ChampionImportRoles = "Admin,Manager,SportsManager,SportsOfficer";
+        private const string ChampionImportRoles = "SuperAdministrator,Admin,Manager,SportsManager,SportsOfficer";
 
         public ChampionsController(ApplicationDbContext db, ScopeService scope)
         {
@@ -325,7 +325,7 @@ namespace Backend.Controllers
         private bool CanImportChampionAtScope(Guid? provinceId, Guid? cityId)
         {
             var scopeLevel = User.ScopeLevel();
-            if (scopeLevel == "Mastery")
+            if (User.IsSuperAdministrator())
                 return true;
             if (scopeLevel == "Province")
                 return provinceId.HasValue && cityId.HasValue &&
@@ -336,11 +336,11 @@ namespace Backend.Controllers
         }
 
         // Helper methods for permission checks
-        private bool IsAdminOrManager() => User.Role() is "Admin" or "Manager" or "SportsManager";
+        private bool IsAdminOrManager() => User.Role() is "SuperAdministrator" or "Admin" or "Manager" or "SportsManager";
         private bool IsSportsOfficer() => User.Role() == "SportsOfficer";
 
-        private bool HasChampionPermission() => User.Role() is "Admin" or "Manager" or "SportsManager" or "SportsOfficer";
-        private bool HasChampionDeletePermission() => User.Role() is "Admin" or "Manager" or "SportsManager";
+        private bool HasChampionPermission() => User.Role() is "SuperAdministrator" or "Admin" or "Manager" or "SportsManager" or "SportsOfficer";
+        private bool HasChampionDeletePermission() => User.Role() is "SuperAdministrator" or "Admin" or "Manager" or "SportsManager";
 
         private bool CanAccessChampion(Champion champion)
         {
@@ -348,9 +348,9 @@ namespace Backend.Controllers
             var myScopeLevel = User.ScopeLevel();
 
             // Admin, Manager, SportsManager have full access based on scope
-            if (role is "Admin" or "Manager" or "SportsManager")
+            if (role is "SuperAdministrator" or "Admin" or "Manager" or "SportsManager")
             {
-                if (myScopeLevel == "Mastery") return true;
+                if (User.IsSuperAdministrator()) return true;
                 if (myScopeLevel == "Province")
                 {
                     var myProvinceId = User.ScopeProvinceId();
@@ -369,7 +369,6 @@ namespace Backend.Controllers
             // SportsOfficer has same permissions as above
             if (role == "SportsOfficer")
             {
-                if (myScopeLevel == "Mastery") return true;
                 if (myScopeLevel == "Province")
                 {
                     var myProvinceId = User.ScopeProvinceId();
@@ -437,7 +436,7 @@ namespace Backend.Controllers
             var myProvinceId = User.ScopeProvinceId();
             var myCityId = User.ScopeCityId();
 
-            if (role is "Admin" or "Manager" or "SportsManager" or "SportsOfficer")
+            if (role is "SuperAdministrator" or "Admin" or "Manager" or "SportsManager" or "SportsOfficer")
             {
                 if (myScopeLevel == "Province")
                 {
@@ -449,7 +448,10 @@ namespace Backend.Controllers
                 {
                     query = query.Where(c => c.CityId == myCityId);
                 }
-                // Mastery has no filter (can see all)
+                else if (myScopeLevel == "Mastery" && !User.IsSuperAdministrator())
+                {
+                    query = query.Where(_ => false);
+                }
             }
 
             return query;

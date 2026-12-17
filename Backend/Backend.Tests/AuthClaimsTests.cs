@@ -45,6 +45,7 @@ public class AuthClaimsTests
         Assert.Equal(nameof(ScopeLevel.Province), principal.ScopeLevel());
         Assert.Equal(user.ScopeProvinceId, principal.ScopeProvinceId());
         Assert.Null(principal.ScopeCityId());
+        Assert.False(principal.IsSuperAdministrator());
     }
 
     [Fact]
@@ -64,7 +65,7 @@ public class AuthClaimsTests
         {
             Id = Guid.NewGuid(),
             UserName = "fallback-user",
-            Role = UserRole.Admin,
+            Role = UserRole.SuperAdministrator,
             ScopeLevel = ScopeLevel.Mastery
         };
 
@@ -85,5 +86,21 @@ public class AuthClaimsTests
 
         Assert.Null(principal.ScopeProvinceId());
         Assert.Null(principal.ScopeCityId());
+    }
+
+    [Theory]
+    [InlineData("SuperAdministrator", "Mastery", true)]
+    [InlineData("Admin", "Mastery", false)]
+    [InlineData("SuperAdministrator", "Province", false)]
+    public void IsSuperAdministrator_RequiresMatchingRoleAndGlobalScope(
+        string role, string scope, bool expected)
+    {
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(AuthClaimTypes.Role, role),
+            new Claim(AuthClaimTypes.ScopeLevel, scope)
+        ]));
+
+        Assert.Equal(expected, principal.IsSuperAdministrator());
     }
 }

@@ -11,7 +11,7 @@ namespace Backend.Controllers
 {
     [ApiController]
     [Route("api/job-post-types")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "SuperAdministrator,Admin")]
     public class JobPostTypesController : ControllerBase
     {
         private readonly ApplicationDbContext _db;

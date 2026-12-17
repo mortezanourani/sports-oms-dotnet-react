@@ -147,7 +147,7 @@ public class ChampionImportControllerTests
     }
 
     private static ClaimsPrincipal MasteryPrincipal() => Principal(
-        new Claim(AuthClaimTypes.Role, "Admin"),
+        new Claim(AuthClaimTypes.Role, "SuperAdministrator"),
         new Claim(AuthClaimTypes.ScopeLevel, "Mastery"));
 
     private static ClaimsPrincipal ProvincePrincipal(Guid provinceId) => Principal(

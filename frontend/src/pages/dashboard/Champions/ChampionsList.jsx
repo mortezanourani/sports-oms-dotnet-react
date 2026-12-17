@@ -12,7 +12,7 @@ const { Title } = Typography;
 export default function ChampionsList() {
     const geo = useGeoSections();
     const { role } = useAuth();
-    const canImport = ['Admin', 'Manager', 'SportsManager', 'SportsOfficer'].includes(role);
+    const canImport = ['SuperAdministrator', 'Admin', 'Manager', 'SportsManager', 'SportsOfficer'].includes(role);
     const [importModalOpen, setImportModalOpen] = useState(false);
     const [fileList, setFileList] = useState([]);
     const [selectedFile, setSelectedFile] = useState(null);
@@ -50,7 +50,7 @@ export default function ChampionsList() {
         }
     };
 
-    const isMasteryScope = geo.auth.scopeLevel === 'Mastery';
+    const isMasteryScope = geo.showMastery;
     const isProvinceScope = geo.auth.scopeLevel === 'Province';
     const filters = {
         federationId: selectedFederationId || undefined,

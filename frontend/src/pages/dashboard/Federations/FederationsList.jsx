@@ -15,7 +15,7 @@ const { Title } = Typography;
 export default function FederationsList() {
     const geo = useGeoSections();
     const { role } = useAuth();
-    const canImport = ['Admin', 'Manager', 'SportsManager', 'SportsOfficer'].includes(role);
+    const canImport = ['SuperAdministrator', 'Admin', 'Manager', 'SportsManager', 'SportsOfficer'].includes(role);
     const [createOpen, setCreateOpen] = useState(false);
     const [importModalOpen, setImportModalOpen] = useState(false);
     const [fileList, setFileList] = useState([]);

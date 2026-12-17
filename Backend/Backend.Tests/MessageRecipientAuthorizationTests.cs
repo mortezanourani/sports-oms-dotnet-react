@@ -18,7 +18,7 @@ public class MessageRecipientAuthorizationTests
     public async Task MainRoleRecipients_UseSelectedScopeAndExcludeAdminsAndFederationReps()
     {
         await using var context = CreateContext();
-        var sender = CreateUser(UserRole.Manager, ScopeLevel.Mastery);
+        var sender = CreateUser(UserRole.SuperAdministrator, ScopeLevel.Mastery);
         var provinceUser = CreateUser(UserRole.Manager, ScopeLevel.Province);
         var admin = CreateUser(UserRole.Admin, ScopeLevel.Province);
         var federationRep = CreateUser(UserRole.FederationRep, ScopeLevel.Province);
@@ -51,7 +51,7 @@ public class MessageRecipientAuthorizationTests
             UserRole.SportsManager, ScopeLevel.City, provinceId: provinceId, cityId: cityId);
         var otherProvinceUser = CreateUser(
             UserRole.Manager, ScopeLevel.Province, provinceId: otherProvinceId);
-        var masteryAdmin = CreateUser(UserRole.Admin, ScopeLevel.Mastery);
+        var masteryAdmin = CreateUser(UserRole.SuperAdministrator, ScopeLevel.Mastery);
         var sameProvinceAdmin = CreateUser(
             UserRole.Admin, ScopeLevel.Province, provinceId: provinceId);
         var cityAdmin = CreateUser(
@@ -180,17 +180,15 @@ public class MessageRecipientAuthorizationTests
             ParentFederation = provincialFederation,
             City = city
         };
-        var sender = CreateUser(UserRole.Manager, ScopeLevel.Mastery);
-        var nationalRep = CreateUser(UserRole.FederationRep, ScopeLevel.Mastery);
+        var sender = CreateUser(UserRole.SuperAdministrator, ScopeLevel.Mastery);
         var provincialRep = CreateUser(
             UserRole.FederationRep, ScopeLevel.Province, provinceId: province.Id);
         var cityRep = CreateUser(
             UserRole.FederationRep, ScopeLevel.City, provinceId: province.Id, cityId: city.Id);
         context.AddRange(
             province, city, nationalFederation, provincialFederation, cityFederation,
-            sender, nationalRep, provincialRep, cityRep);
+            sender, provincialRep, cityRep);
         context.FederationPositions.AddRange(
-            ActivePosition(nationalFederation, nationalRep, FederationPositionType.President),
             ActivePosition(provincialFederation, provincialRep, FederationPositionType.Miss),
             ActivePosition(cityFederation, cityRep, FederationPositionType.Vice));
         await context.SaveChangesAsync();
@@ -200,7 +198,6 @@ public class MessageRecipientAuthorizationTests
         var recipients = Assert.IsAssignableFrom<IEnumerable<RecipientOptionDto>>(result.Value)
             .ToDictionary(recipient => recipient.Id);
 
-        Assert.Equal(["رئیس فدراسیون بسکتبال"], recipients[nationalRep.Id].FederationPositions);
         Assert.Equal(
             ["نایب رئیس هیات بسکتبال استان تهران"],
             recipients[provincialRep.Id].FederationPositions);
@@ -296,18 +293,16 @@ public class MessageRecipientAuthorizationTests
             UserRole.FederationRep, ScopeLevel.Province, provinceId: province.Id);
         var sameFederationRep = CreateUser(UserRole.FederationRep, ScopeLevel.Province);
         var unrelatedSameLevelRep = CreateUser(UserRole.FederationRep, ScopeLevel.Province);
-        var nationalPresident = CreateUser(UserRole.FederationRep, ScopeLevel.Mastery);
         var cityPresident = CreateUser(UserRole.FederationRep, ScopeLevel.City);
         var unrelatedPresident = CreateUser(UserRole.FederationRep, ScopeLevel.Province);
         context.AddRange(
             province, otherProvince, city, nationalFederation, provinceFederation,
             cityFederation, unrelatedProvinceFederation, sender, sameFederationRep,
-            unrelatedSameLevelRep, nationalPresident, cityPresident, unrelatedPresident);
+            unrelatedSameLevelRep, cityPresident, unrelatedPresident);
         context.FederationPositions.AddRange(
             ActivePosition(provinceFederation, sender, FederationPositionType.President),
             ActivePosition(provinceFederation, sameFederationRep),
             ActivePosition(unrelatedProvinceFederation, unrelatedSameLevelRep),
-            ActivePosition(nationalFederation, nationalPresident, FederationPositionType.President),
             ActivePosition(cityFederation, cityPresident, FederationPositionType.President),
             ActivePosition(unrelatedProvinceFederation, unrelatedPresident, FederationPositionType.President));
         await context.SaveChangesAsync();
@@ -320,7 +315,6 @@ public class MessageRecipientAuthorizationTests
             .ToHashSet();
 
         Assert.Contains(sameFederationRep.Id, recipients);
-        Assert.Contains(nationalPresident.Id, recipients);
         Assert.Contains(cityPresident.Id, recipients);
         Assert.DoesNotContain(unrelatedSameLevelRep.Id, recipients);
         Assert.DoesNotContain(unrelatedPresident.Id, recipients);
@@ -329,33 +323,26 @@ public class MessageRecipientAuthorizationTests
             null, "متن پیام", [unrelatedSameLevelRep.Id], "FederationRep", null)));
         Assert.NotNull(rejected.Value);
         Assert.IsType<OkObjectResult>(await controller.Send(new MessageSendDto(
-            null, "متن پیام", [sameFederationRep.Id, nationalPresident.Id, cityPresident.Id],
+            null, "متن پیام", [sameFederationRep.Id, cityPresident.Id],
             "FederationRep", null)));
     }
 
     [Theory]
-    [InlineData(UserRole.SportsManager, true)]
-    [InlineData(UserRole.SportsOfficer, false)]
-    [InlineData(UserRole.M5Manager, true)]
-    [InlineData(UserRole.M5Officer, false)]
-    [InlineData(UserRole.M88Manager, true)]
-    [InlineData(UserRole.M88Officer, false)]
-    [InlineData(UserRole.HumanResourceManager, true)]
-    [InlineData(UserRole.HumanResourceOfficer, false)]
-    [InlineData(UserRole.InsuranceOfficer, true)]
-    public async Task RoleFamilies_CrossScopeMessagingIsLimitedToTheirPeerRole(
-        UserRole senderRole, bool canMessagePeerAtAdjacentScope)
+    [InlineData(UserRole.M5Manager)]
+    [InlineData(UserRole.M5Officer)]
+    [InlineData(UserRole.M88Manager)]
+    [InlineData(UserRole.M88Officer)]
+    [InlineData(UserRole.HumanResourceManager)]
+    [InlineData(UserRole.HumanResourceOfficer)]
+    [InlineData(UserRole.InsuranceOfficer)]
+    public async Task RoleFamilies_CannotMessageAcrossScopeToSuperAdministrator(UserRole senderRole)
     {
         await using var context = CreateContext();
         var provinceId = Guid.NewGuid();
         var sender = CreateUser(
             senderRole, ScopeLevel.Province, provinceId: provinceId);
-        var peerAtMastery = CreateUser(senderRole, ScopeLevel.Mastery);
-        var otherRole = senderRole == UserRole.M5Manager
-            ? UserRole.M88Manager
-            : UserRole.M5Manager;
-        var otherRoleAtMastery = CreateUser(otherRole, ScopeLevel.Mastery);
-        context.Users.AddRange(sender, peerAtMastery, otherRoleAtMastery);
+        var superAdministrator = CreateUser(UserRole.SuperAdministrator, ScopeLevel.Mastery);
+        context.Users.AddRange(sender, superAdministrator);
         await context.SaveChangesAsync();
 
         var result = Assert.IsType<OkObjectResult>(
@@ -365,8 +352,7 @@ public class MessageRecipientAuthorizationTests
             .Select(recipient => recipient.Id)
             .ToHashSet();
 
-        Assert.Equal(canMessagePeerAtAdjacentScope, recipients.Contains(peerAtMastery.Id));
-        Assert.DoesNotContain(otherRoleAtMastery.Id, recipients);
+        Assert.DoesNotContain(superAdministrator.Id, recipients);
     }
 
     [Fact]

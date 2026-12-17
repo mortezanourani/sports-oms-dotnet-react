@@ -40,7 +40,7 @@ Public-facing pages expose read-only statistics (facilities, champions, athlete 
 
 ## Architecture Highlights
 
-- **Role-based + geography-scoped authorization.** Every user has a fixed role (Admin, Manager, and several specialized officer roles) and a geographic scope (National, Province, or City). API endpoints filter and validate data access against both dimensions on every request — scope restrictions are enforced server-side, never assumed from the UI alone.
+- **Role-based + geography-scoped authorization.** Regular users have a fixed role (Admin, Manager, or a specialized officer role) and a Province or City scope. The configured SuperAdministrator bootstrap account alone has system-wide access. API endpoints enforce both dimensions server-side rather than relying on UI restrictions.
 - **Historical integrity by design.** Federation leadership positions are never overwritten — each change closes out the previous holder's record and opens a new one, preserving full history. The same principle applies to facility contracts and licenses.
 - **Public vs. private file storage.** Uploaded files (champion photos, facility documents, message attachments) are split into publicly servable and access-controlled private storage at the filesystem level, not just by convention.
 - **Designed for shared hosting.** No dependency on infrastructure unavailable on budget shared hosting — PostgreSQL instead of SQL Server, a static-file frontend build, no required background services.
@@ -83,7 +83,7 @@ Apply migrations separately if needed:
 dotnet ef database update --project Backend/Backend.csproj
 ```
 
-The Development environment does not create an admin when bootstrap credentials are absent. In non-development environments, both `SeedAdmin:Username` and `SeedAdmin:Password` must be configured; startup fails with an explicit error if either is missing. The configured admin is created only if that username does not already exist. Keep credentials in a secret manager or deployment environment, never in `appsettings.json`. Interactive Swagger docs are available at `/swagger` in Development.
+The Development environment does not create a SuperAdministrator when bootstrap credentials are absent. In non-development environments, both `SeedAdmin:Username` and `SeedAdmin:Password` must be configured; startup fails with an explicit error if either is missing. The configured account is created or promoted to SuperAdministrator at startup. Keep credentials in a secret manager or deployment environment, never in `appsettings.json`. Interactive Swagger docs are available at `/swagger` in Development.
 
 ### Production deployment configuration
 

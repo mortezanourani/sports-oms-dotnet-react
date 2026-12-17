@@ -19,7 +19,7 @@ public class AthleteCountImportControllerTests
     {
         await using var context = CreateContext();
         var scope = await AddScopeDataAsync(context);
-        var controller = CreateController(context, Principal("Admin", "Mastery"));
+        var controller = CreateController(context, Principal("SuperAdministrator", "Mastery"));
         var file = CreateImportFile(
             ["فدراسیون نمونه", "استان نمونه", "شهر نمونه", "۱۴۰۳", "۲", "۱۲", "۸"]);
 
@@ -38,7 +38,7 @@ public class AthleteCountImportControllerTests
     {
         await using var context = CreateContext();
         await AddScopeDataAsync(context);
-        var controller = CreateController(context, Principal("Admin", "Mastery"));
+        var controller = CreateController(context, Principal("SuperAdministrator", "Mastery"));
         var file = CreateImportFile(
             ["فدراسیون نمونه", "استان نمونه", "شهر نمونه", "۱۴۰۳", "۲", "نامعتبر", "۸"]);
 

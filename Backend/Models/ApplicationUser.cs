@@ -16,7 +16,8 @@ namespace Backend.Models
         M5Officer,
         InsuranceOfficer,
         UnAssigned,
-        FederationRep
+        FederationRep,
+        SuperAdministrator
     }
 
     public enum ScopeLevel
@@ -29,7 +30,7 @@ namespace Backend.Models
     public class ApplicationUser : IdentityUser<Guid>
     {
         public UserRole Role { get; set; }
-        public ScopeLevel ScopeLevel { get; set; } = ScopeLevel.Mastery;
+        public ScopeLevel ScopeLevel { get; set; } = ScopeLevel.Province;
 
         public Guid? ScopeProvinceId { get; set; }
         public Province? ScopeProvince { get; set; }

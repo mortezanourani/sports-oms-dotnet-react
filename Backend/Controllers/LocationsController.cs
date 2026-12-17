@@ -15,7 +15,7 @@ namespace Backend.Controllers
     [Authorize]
     public class LocationsController : ControllerBase
     {
-        private const string MasteryOrProvinceAdminRoles = "Admin";
+        private const string MasteryOrProvinceAdminRoles = "SuperAdministrator,Admin";
         private readonly ApplicationDbContext _db;
 
         public LocationsController(ApplicationDbContext db)
@@ -198,8 +198,8 @@ namespace Backend.Controllers
         }
 
         // Helper methods
-        private bool IsAdmin() => User.Role() == "Admin";
-        private bool IsMasteryScope() => User.ScopeLevel() == "Mastery";
+        private bool IsAdmin() => User.Role() is "SuperAdministrator" or "Admin";
+        private bool IsMasteryScope() => User.IsSuperAdministrator();
         private bool IsProvinceScope() => User.ScopeLevel() == "Province";
         private bool IsCityScope() => User.ScopeLevel() == "City";
 
@@ -227,6 +227,10 @@ namespace Backend.Controllers
                 // City scope: can only see their own province
                 query = query.Where(p => p.Id == myProvinceId);
             }
+            else if (myScope == "Mastery" && !User.IsSuperAdministrator())
+            {
+                query = query.Where(_ => false);
+            }
 
             var provinces = await query
                 .OrderBy(p => p.Name)
@@ -238,7 +242,7 @@ namespace Backend.Controllers
 
         // POST /api/locations/provinces - Admin only, Mastery scope only
         [HttpPost("provinces")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "SuperAdministrator,Admin")]
         public async Task<IActionResult> CreateProvince(ProvinceCreateDto dto)
         {
             // Only Mastery Admin can create provinces
@@ -258,7 +262,7 @@ namespace Backend.Controllers
 
         // PUT /api/locations/provinces/{id} - Admin only, Mastery scope only
         [HttpPut("provinces/{id}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "SuperAdministrator,Admin")]
         public async Task<IActionResult> UpdateProvince(Guid id, ProvinceCreateDto dto)
         {
             // Only Mastery Admin can update provinces
@@ -277,7 +281,7 @@ namespace Backend.Controllers
 
         // DELETE /api/locations/provinces/{id} - Admin only, Mastery scope only
         [HttpDelete("provinces/{id}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "SuperAdministrator,Admin")]
         public async Task<IActionResult> DeleteProvince(Guid id)
         {
             // Only Mastery Admin can delete provinces
@@ -322,6 +326,10 @@ namespace Backend.Controllers
                 // City scope: can see only their own city
                 query = query.Where(c => c.Id == myCityId);
             }
+            else if (myScope == "Mastery" && !User.IsSuperAdministrator())
+            {
+                query = query.Where(_ => false);
+            }
 
             if (provinceId.HasValue)
                 query = query.Where(c => c.ProvinceId == provinceId.Value);
@@ -336,7 +344,7 @@ namespace Backend.Controllers
 
         // POST /api/locations/cities - Admin only, Province Admin + Mastery Admin
         [HttpPost("cities")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "SuperAdministrator,Admin")]
         public async Task<IActionResult> CreateCity(CityCreateDto dto)
         {
             var province = await _db.Provinces.FindAsync(dto.ProvinceId);
@@ -366,7 +374,7 @@ namespace Backend.Controllers
 
         // PUT /api/locations/cities/{id} - Admin only, Province Admin + Mastery Admin
         [HttpPut("cities/{id}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "SuperAdministrator,Admin")]
         public async Task<IActionResult> UpdateCity(Guid id, CityCreateDto dto)
         {
             var city = await _db.Cities.FindAsync(id);
@@ -399,7 +407,7 @@ namespace Backend.Controllers
 
         // DELETE /api/locations/cities/{id} - Admin only, Province Admin + Mastery Admin
         [HttpDelete("cities/{id}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "SuperAdministrator,Admin")]
         public async Task<IActionResult> DeleteCity(Guid id)
         {
             var city = await _db.Cities.FindAsync(id);

@@ -25,7 +25,7 @@ namespace Backend.Controllers
         }
 
         // Helper methods for scope validation
-        private bool IsAdmin() => User.Role() == "Admin";
+        private bool IsAdmin() => User.Role() is "SuperAdministrator" or "Admin";
         private bool IsManager() => User.Role() == "Manager";
         private bool IsInsuranceOfficer() => User.Role() == "InsuranceOfficer";
         private bool IsSportsManager() => User.Role() == "SportsManager";
@@ -38,7 +38,7 @@ namespace Backend.Controllers
         private bool CanDelete() => HasFullAccess();
 
         [HttpGet("import/template")]
-        [Authorize(Roles = "Admin,Manager,InsuranceOfficer")]
+        [Authorize(Roles = "SuperAdministrator,Admin,Manager,InsuranceOfficer")]
         public IActionResult DownloadImportTemplate()
         {
             return File(
@@ -48,7 +48,7 @@ namespace Backend.Controllers
         }
 
         [HttpPost("import")]
-        [Authorize(Roles = "Admin,Manager,InsuranceOfficer")]
+        [Authorize(Roles = "SuperAdministrator,Admin,Manager,InsuranceOfficer")]
         [RequestSizeLimit(10_000_000)]
         public async Task<IActionResult> Import([FromForm] IFormFile? file)
         {
@@ -216,7 +216,7 @@ namespace Backend.Controllers
         {
             var myScope = User.ScopeLevel();
 
-            if (myScope == "Mastery")
+            if (User.IsSuperAdministrator())
             {
                 return true;
             }
@@ -264,17 +264,17 @@ namespace Backend.Controllers
                 var myProvinceId = User.ScopeProvinceId();
                 var myCityId = User.ScopeCityId();
 
-                if (myScope == "Mastery")
-                {
-                    // Can see all (no filter needed)
-                }
-                else if (myScope == "Province")
+                if (myScope == "Province")
                 {
                     qs = qs.Where(a => a.City.ProvinceId == myProvinceId);
                 }
                 else if (myScope == "City")
                 {
                     qs = qs.Where(a => a.CityId == myCityId);
+                }
+                else
+                {
+                    qs = qs.Where(_ => false);
                 }
             }
 
@@ -385,7 +385,7 @@ namespace Backend.Controllers
                 return records.Where(record => record.City.ProvinceId == User.ScopeProvinceId());
             if (myScope == "City")
                 return records.Where(record => record.CityId == User.ScopeCityId());
-            return myScope == "Mastery" ? records : records.Where(_ => false);
+            return User.IsSuperAdministrator() ? records : records.Where(_ => false);
         }
 
         private static IQueryable<AthleteCount> ApplySummaryPeriod(
@@ -433,7 +433,7 @@ namespace Backend.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "Admin,Manager,InsuranceOfficer")]
+        [Authorize(Roles = "SuperAdministrator,Admin,Manager,InsuranceOfficer")]
         public async Task<IActionResult> Create(AthleteCountCreateDto dto)
         {
             if (!CanCreate())
@@ -480,7 +480,7 @@ namespace Backend.Controllers
         }
 
         [HttpPut("{id}")]
-        [Authorize(Roles = "Admin,Manager,InsuranceOfficer")]
+        [Authorize(Roles = "SuperAdministrator,Admin,Manager,InsuranceOfficer")]
         public async Task<IActionResult> Update(Guid id, AthleteCountUpdateDto dto)
         {
             if (!CanUpdate())
@@ -504,7 +504,7 @@ namespace Backend.Controllers
         }
 
         [HttpDelete("{id}")]
-        [Authorize(Roles = "Admin,Manager,InsuranceOfficer")]
+        [Authorize(Roles = "SuperAdministrator,Admin,Manager,InsuranceOfficer")]
         public async Task<IActionResult> Delete(Guid id)
         {
             if (!CanDelete())

@@ -16,11 +16,11 @@ export default function ComposeModal({ open, onClose }) {
     const recipientType = Form.useWatch('recipientType', form);
     const recipientScopeLevel = Form.useWatch('scopeLevel', form);
     const peerRoles = [
-        'Manager', 'Admin', 'SportsManager', 'M5Manager',
+        'Manager', 'Admin', 'SuperAdministrator', 'SportsManager', 'M5Manager',
         'M88Manager', 'HumanResourceManager', 'InsuranceOfficer',
     ];
     const recipientScopeOptions = (() => {
-        if (scopeLevel === 'Mastery') {
+        if (role === 'SuperAdministrator' && scopeLevel === 'Mastery') {
             return ['Mastery', ...(peerRoles.includes(role) ? ['Province'] : [])];
         }
         if (scopeLevel === 'Province') {
@@ -45,7 +45,7 @@ export default function ComposeModal({ open, onClose }) {
     const hasRecipientScope = recipientType === 'FederationRep' ||
         (recipientType === 'MainRole' && (isFederationRep || !!recipientScopeLevel));
     const canReceiveFederationMessages =
-        isFederationRep || ['Admin', 'Manager', 'SportsManager'].includes(role);
+        isFederationRep || ['SuperAdministrator', 'Admin', 'Manager', 'SportsManager'].includes(role);
     const { data: recipients, isLoading: recipientsLoading } = useRecipientOptions(
         recipientParams,
         !!recipientType && hasRecipientScope,

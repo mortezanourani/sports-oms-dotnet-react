@@ -29,7 +29,7 @@ namespace Backend.Services
                     : querySet.Where(_ => false);
             }
 
-            return scopeLevel == "Mastery" ? querySet : querySet.Where(_ => false);
+            return user.IsSuperAdministrator() ? querySet : querySet.Where(_ => false);
         }
 
         public IQueryable<Champion> FilterChampions(IQueryable<Champion> querySet, ClaimsPrincipal user)
@@ -49,7 +49,7 @@ namespace Backend.Services
                     ? querySet.Where(c => c.City != null && c.City.ProvinceId == provinceId.Value)
                     : querySet.Where(_ => false);
             }
-            return scopeLevel == "Mastery"
+            return user.IsSuperAdministrator()
                 ? querySet // Mastery — no restriction, includes champions with no city set
                 : querySet.Where(_ => false);
         }
@@ -71,13 +71,13 @@ namespace Backend.Services
                     ? querySet.Where(a => a.City.ProvinceId == provinceId.Value)
                     : querySet.Where(_ => false);
             }
-            return scopeLevel == "Mastery" ? querySet : querySet.Where(_ => false);
+            return user.IsSuperAdministrator() ? querySet : querySet.Where(_ => false);
         }
 
         public async Task CheckCityAllowedAsync(ClaimsPrincipal user, Guid cityId)
         {
             var scopeLevel = user.ScopeLevel();
-            if (scopeLevel == "Mastery") return;
+            if (user.IsSuperAdministrator()) return;
 
             if (scopeLevel == "City" && !user.ScopeCityId().HasValue ||
                 scopeLevel == "Province" && !user.ScopeProvinceId().HasValue ||
