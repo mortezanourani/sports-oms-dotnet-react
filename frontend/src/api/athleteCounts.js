@@ -13,4 +13,3 @@ export const importAthleteCounts = async (file) => {
 export const downloadAthleteCountsImportTemplate = async () =>
     (await api.get('/athlete-counts/import/template', { responseType: 'blob' })).data;
 export const updateAthleteCount = async ({ id, payload }) => (await api.put(`/athlete-counts/${id}`, payload)).data;
-export const deleteAthleteCount = async (id) => { await api.delete(`/athlete-counts/${id}`); };

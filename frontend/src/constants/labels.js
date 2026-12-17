@@ -66,9 +66,3 @@ export const FEDERATION_CATEGORY_LABELS = {
     Para: 'پارا',
     General: 'همگانی'
 };
-
-export const FEDERATION_LEVEL_LABELS = {
-    Mastery: 'کشوری',
-    Provincial: 'استانی',
-    City: 'شهری'
-};

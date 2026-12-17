@@ -62,15 +62,3 @@ export function useUpdateAthleteCount() {
     ]),
   });
 }
-
-export function useDeleteAthleteCount() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: api.deleteAthleteCount,
-    onSuccess: () => Promise.all([
-      qc.invalidateQueries({ queryKey: ['athleteCounts'] }),
-      qc.invalidateQueries({ queryKey: ['athleteCountSummary'] }),
-      qc.invalidateQueries({ queryKey: ['athleteCountSummaryFilters'] }),
-    ]),
-  });
-}
